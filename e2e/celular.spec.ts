@@ -96,6 +96,36 @@ for (const tema of ["light", "dark"] as const) {
   });
 }
 
+/* A 320 px (o menor celular comum), cada linha do carrinho guarda as ações dentro do próprio bloco e a página não rola para o lado */
+async function acoesDentroDoBloco(page: Page) {
+  const fora = await page.locator(".lista-carrinho__item").evaluateAll((itens) =>
+    itens.flatMap((item) => {
+      const bloco = item.querySelector(".lista-carrinho__info")!.getBoundingClientRect();
+      return [...item.querySelectorAll(".lista-carrinho__info button, .lista-carrinho__info input")]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.right > bloco.right + 0.5)
+        .map((r) => `passa ${Math.round(r.right - bloco.right)} px do bloco`);
+    }));
+  expect(fora).toEqual([]);
+}
+
+test.describe("celular estreito, 320 px", () => {
+  test.use({ viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
+
+  test("carrinho e checkout sem rolagem lateral e com as ações dentro da linha", async ({ page }) => {
+    await adicionarUmItem(page);
+    await page.goto("/carrinho");
+    await expect(page.getByRole("button", { name: /Finalizar compra/ })).toBeVisible();
+    await acoesDentroDoBloco(page);
+    await semRolagemLateral(page);
+
+    await page.getByRole("button", { name: /Finalizar compra/ }).click();
+    await criarContaAteOCheckout(page, "320");
+    await acoesDentroDoBloco(page);
+    await semRolagemLateral(page);
+  });
+});
+
 test.describe("celular, só com o teclado", () => {
   test.use({ viewport: CELULAR, reducedMotion: "reduce" });
 
