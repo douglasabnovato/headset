@@ -126,36 +126,123 @@ test.describe("celular estreito, 320 px", () => {
   });
 });
 
+/* Nome longo sem espaço (como na sonda da R19 da Esp QA): sem o min-width 0 do bloco do meio, a página passa da tela até 640 px */
+const NOME_LONGO = "HeadsetSuperUltraGamerProfissionalComMicrofone7.1";
+
+test.describe("carrinho com um nome longo", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  for (const largura of [375, 576]) {
+    test(`sem rolagem lateral a ${largura} px`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 812 });
+      await adicionarUmItem(page);
+      await page.goto("/carrinho");
+      const nome = page.locator(".lista-carrinho__info a").first();
+      await expect(nome).toBeVisible();
+      await nome.evaluate((a, texto) => { a.textContent = texto; }, NOME_LONGO);
+      await semRolagemLateral(page);
+    });
+  }
+});
+
+/* Foco visível: o contorno ou a sombra com foco diferem do mesmo elemento sem foco */
+async function focoVisivel(alvo: ReturnType<Page["locator"]>) {
+  const estilo = () => alvo.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor} | ${s.boxShadow}`;
+  });
+  await expect.poll(estilo).not.toBe("");
+  const comFoco = await estilo();
+  await alvo.evaluate((el) => (el as HTMLElement).blur());
+  await expect.poll(estilo).not.toBe(comFoco);
+  await alvo.focus();
+}
+
+/* Chega ao campo só com Tab e digita, se ele ainda estiver vazio */
+async function digitarNoCampo(page: Page, nome: string, texto: string) {
+  const campo = page.locator(`[name="${nome}"]`);
+  await expect(campo).toBeEnabled();
+  await tabAte(page, campo);
+  if ((await campo.inputValue()) === "") await page.keyboard.type(texto);
+}
+
+const quantidade = (page: Page) => page.locator(".lista-carrinho__item input[type=number]");
+
 test.describe("celular, só com o teclado", () => {
   test.use({ viewport: CELULAR, reducedMotion: "reduce" });
 
-  test("abre o menu, vai ao carrinho, finaliza e chega ao botão do pedido", async ({ page }) => {
-    await adicionarUmItem(page);
-
-    /* O menu fechado esconde os links: o Tab precisa passar pelo botão do menu e abri-lo com Enter */
-    const botaoMenu = page.getByRole("button", { name: "Abrir menu" });
+  test("da vitrine ao pedido confirmado, só com Tab, Shift+Tab e Enter", async ({ page }) => {
+    /* Vitrine: 2 produtos no carrinho, com o foco visível no botão de adicionar */
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Carrinho com 1 item" })).toBeHidden();
-    await tabAte(page, botaoMenu);
+    const adicionar = page.locator(".produto-card button.btn-primary:not([disabled])");
+    await expect(adicionar.first()).toBeVisible();
+    await tabAte(page, adicionar.first());
+    await focoVisivel(adicionar.first());
+    await page.keyboard.press("Enter");
+    await expect(page.locator('a.carrinho-link[aria-label="Carrinho com 1 item"]')).toBeAttached();
+    await tabAte(page, adicionar.nth(1));
+    await page.keyboard.press("Enter");
+    await expect(page.locator('a.carrinho-link[aria-label="Carrinho com 2 itens"]')).toBeAttached();
+
+    /* Menu: o Tab passa pelo botão do menu, o Enter abre, e o link do carrinho aparece */
+    await tabAte(page, page.getByRole("button", { name: "Abrir menu" }));
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Fechar menu" })).toHaveAttribute("aria-expanded", "true");
-
-    const carrinho = page.getByRole("link", { name: "Carrinho com 1 item" });
-    await expect(carrinho).toBeVisible();
+    const carrinho = page.getByRole("link", { name: "Carrinho com 2 itens" });
     await tabAte(page, carrinho);
     await page.keyboard.press("Enter");
     await page.waitForURL(/carrinho/);
 
-    const finalizar = page.getByRole("button", { name: /Finalizar compra/ });
-    await tabAte(page, finalizar);
+    /* Carrinho: + e − da 1ª linha, e o Remover da 2ª */
+    await expect(quantidade(page)).toHaveCount(2);
+    const mais = page.getByRole("button", { name: /^Aumentar quantidade de / }).first();
+    await tabAte(page, mais);
     await page.keyboard.press("Enter");
-    await criarContaAteOCheckout(page, "teclado");
+    await expect(quantidade(page).first()).toHaveValue("2");
+    const menos = page.getByRole("button", { name: /^Diminuir quantidade de / }).first();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(menos).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(quantidade(page).first()).toHaveValue("1");
+    await tabAte(page, page.getByRole("button", { name: /^Remover .* do carrinho$/ }).nth(1));
+    await page.keyboard.press("Enter");
+    await expect(quantidade(page)).toHaveCount(1);
 
-    /* No checkout, o botão que fecha o pedido também é alcançado só com Tab */
-    const fecharPedido = page.locator("form").getByRole("button", { name: /pedido|pagar|confirmar/i }).last();
-    await expect(fecharPedido).toBeVisible();
-    await page.locator('[name="cep"]').focus();
+    /* Finalizar leva ao login; o cadastro é feito só digitando */
+    await tabAte(page, page.getByRole("button", { name: /Finalizar compra/ }));
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/entrar/);
+    await tabAte(page, page.getByRole("link", { name: "Criar conta" }));
+    await page.keyboard.press("Enter");
+    await digitarNoCampo(page, "name", "Cliente de Teste");
+    await digitarNoCampo(page, "email", `celular.teclado.${Date.now()}@empresa.test`);
+    await digitarNoCampo(page, "password", "senhaDeTeste1");
+    await tabAte(page, page.getByRole("button", { name: "Criar conta", exact: true }));
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/checkout/);
+
+    /* Checkout: todos os campos pelo Tab, sem focus() nem fill(); o CEP de fora está bloqueado e o endereço é digitado */
+    await expect(page.getByRole("heading", { name: "Finalizar compra" })).toBeVisible();
+    await digitarNoCampo(page, "nome", "Cliente de Teste");
+    await digitarNoCampo(page, "email", "cliente@empresa.test");
+    await digitarNoCampo(page, "telefone", "11912345678");
+    await digitarNoCampo(page, "cep", "01311000");
+    await expect(page.getByText(/Preencha o endereço/)).toBeVisible();
+    await digitarNoCampo(page, "rua", "Avenida Paulista");
+    await digitarNoCampo(page, "numero", "1000");
+    await digitarNoCampo(page, "bairro", "Bela Vista");
+    await digitarNoCampo(page, "cidade", "São Paulo");
+    await digitarNoCampo(page, "uf", "SP");
+    await digitarNoCampo(page, "cartao", "4111111111111111");
+    await digitarNoCampo(page, "titular", "CLIENTE DE TESTE");
+    await digitarNoCampo(page, "validade", "1235");
+    await digitarNoCampo(page, "cvv", "123");
+    const fecharPedido = page.getByRole("button", { name: /^Fechar pedido · R\$/ });
+    await expect(fecharPedido).toBeEnabled();
     await tabAte(page, fecharPedido);
     await semRolagemLateral(page);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: /Pedido #\d+ confirmado/ })).toBeFocused();
   });
 });
