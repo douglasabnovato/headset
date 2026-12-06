@@ -21,7 +21,7 @@ export default function CartList({ cotacao, compacta = false }: { cotacao: Cotac
         return (
           <li key={p.id} className={`lista-carrinho__item ${problema ? "com-problema" : ""}`}>
             <img src={p.imageUrl} alt="" width={compacta ? 56 : 88} height={compacta ? 56 : 88} loading="lazy" />
-            <div className="flex-grow-1">
+            <div className="lista-carrinho__info flex-grow-1">
               <Link to={`/produto/${p.slug}`} className="fw-semibold">{p.name}</Link>
               <div className="small text-body-secondary">{p.color} · {moeda(p.priceCents)} cada</div>
               {problema === "indisponivel" && <div className="small text-danger" role="alert">Produto indisponível. Remova para continuar.</div>}
@@ -31,7 +31,7 @@ export default function CartList({ cotacao, compacta = false }: { cotacao: Cotac
                 <button type="button" className="btn btn-link btn-sm text-danger" onClick={() => { remover(p.id); avisar(`${p.name} removido do carrinho.`, "info"); }} aria-label={`Remover ${p.name} ${p.color} do carrinho`}>Remover</button>
               </div>
             </div>
-            <strong className="text-nowrap">{moeda(p.priceCents * quantidade)}</strong>
+            <strong className="lista-carrinho__preco text-nowrap">{moeda(p.priceCents * quantidade)}</strong>
           </li>
         );
       })}

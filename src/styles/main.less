@@ -224,6 +224,13 @@ body {
   &:last-child { border-bottom: 0; }
   img { border-radius: @raio; object-fit: contain; background: #f2f3f6; flex: none; }
   &.com-problema { background: fade(#dc3545, 6%); }
+  /* min-width 0: sem ele o bloco do meio não encolhe, e o preço passa da tela a 375 px (#46) */
+  .lista-carrinho__info { min-width: 0; overflow-wrap: anywhere; }
+  /* No celular, o preço da linha desce para baixo da foto e das ações, alinhado à direita */
+  @media (max-width: 575.98px) {
+    flex-wrap: wrap;
+    .lista-carrinho__preco { flex-basis: 100%; text-align: end; }
+  }
 }
 .quantidade { width: 128px; input { -moz-appearance: textfield; &::-webkit-inner-spin-button { -webkit-appearance: none; } } }
 .resumo {
