@@ -3,9 +3,10 @@
 <p align="center">E-commerce de headphones fullstack em TypeScript · React + Vite + Bootstrap/LESS · Express + Drizzle ORM + SQLite</p>
 
 <p align="center">
-  <img alt="Vitrine no tema claro" src="./docs/imagens/vitrine-clara.jpg" width="620">
-  <img alt="Vitrine no celular, tema escuro" src="./docs/imagens/vitrine-escura-mobile.jpg" width="200">
+  <img alt="Vitrine no tema claro, a 1280 px: destaque do Headset Kitty Quartz em oferta, filtros e o começo da grade de 24 headphones" src="./docs/imagens/vitrine-clara.jpg" width="620">
+  <img alt="Vitrine no celular, a 375 px, no tema escuro: o destaque do Headset Kitty Quartz com o botão Adicionar ao carrinho" src="./docs/imagens/vitrine-escura-mobile.jpg" width="200">
 </p>
+<p align="center"><sub>Capturas de 06/12/2026, no build local do commit <code>1d8f5d0</code> (sprint de 10/12), com os dados do seed.</sub></p>
 
 ## Estado e próximos passos (06/12/2026)
 
@@ -19,11 +20,11 @@
 
 **Na sprint `developer/sprint-2026-12-10`** (espera o merge do responsável no PR [#52](https://github.com/douglasabnovato/headset/pull/52), para a `main`)
 - 06/12 (PR #50): as telas a 375 px e a 320 px, com axe nos dois temas, sem rolagem lateral e com a compra inteira só pelo teclado (#46). O teste achou o preço da linha do carrinho passando da tela no celular, e a correção entrou no mesmo PR.
-- 06/12 (este PR): o README e o `docs/MVP.md` no estado de hoje (#44).
+- 06/12 (PR #53): o README e o `docs/MVP.md` no estado de hoje (#44).
+- 06/12 (PR #54): as 4 capturas do README refeitas no build local, com os dados do seed (#45).
 
 **Próximos passos**
-- [#46](https://github.com/douglasabnovato/headset/issues/46) e [#44](https://github.com/douglasabnovato/headset/issues/44): feitas na sprint, fecham no merge do PR #52.
-- [#45](https://github.com/douglasabnovato/headset/issues/45): refazer as 4 capturas do README, que são de 27/09/2026.
+- [#46](https://github.com/douglasabnovato/headset/issues/46), [#44](https://github.com/douglasabnovato/headset/issues/44) e [#45](https://github.com/douglasabnovato/headset/issues/45): feitas na sprint, fecham no merge do PR #52 (as capturas foram refeitas em 06/12).
 - [#51](https://github.com/douglasabnovato/headset/issues/51): o rótulo do total do item para o leitor de tela e o "Remover" com 44 px.
 - **Com o responsável** (`depende-do-responsavel`):
   - [#4](https://github.com/douglasabnovato/headset/issues/4): publicar no Render pelo Blueprint. Destrava a [#15](https://github.com/douglasabnovato/headset/issues/15), que mede o LCP no site publicado (o local dá 2,07 s).
@@ -163,7 +164,9 @@ headset/
 └── docs/                               especificação, exercícios e SQL
 ```
 
-<p align="center"><img alt="Checkout com validação" src="./docs/imagens/checkout.jpg" width="420"> <img alt="Relatórios do admin" src="./docs/imagens/admin.jpg" width="420"></p>
+<p align="center"><img alt="Checkout com validação: o aviso dos 2 campos e os erros no telefone e no CEP, ao lado da sacola com o total" src="./docs/imagens/checkout.jpg" width="620"></p>
+<p align="center"><img alt="Relatórios de vendas do admin: vendas por estado e os 5 clientes que mais compraram, com barras" src="./docs/imagens/admin.jpg" width="620"></p>
+<p align="center"><sub>Capturas de 06/12/2026, no build local do commit <code>1d8f5d0</code>, com os dados do seed (clientes fictícios) e uma conta <code>@empresa.test</code> no checkout.</sub></p>
 
 ---
 Projeto de estudo · marcas, produtos e pagamentos fictícios · por [@douglasabnovato](https://github.com/douglasabnovato)
