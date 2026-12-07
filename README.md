@@ -7,29 +7,30 @@
   <img alt="Vitrine no celular, tema escuro" src="./docs/imagens/vitrine-escura-mobile.jpg" width="200">
 </p>
 
-## Estado e próximos passos (ciclo de 18/11/2026)
+## Estado e próximos passos (06/12/2026)
 
-**Estado:** Vitrine (N2), **9 de 12** critérios atendidos; **Finalizado: sim** do lado do código. Os três abertos dependem do responsável: publicar no Render (#4, critérios 3 e 7) e criar a conta do GoatCounter (#20, critério 5). O critério 9 atende desde 16/11/2026: com os alertas do Dependabot ligados (#35), há 0 alertas abertos e o `npm audit --omit=dev` dá 0. Detalhes em [docs/MVP.md](docs/MVP.md). O endereço `headset-store.onrender.com` deu 404 em 16/11/2026: o serviço ainda não existe.
+**Estado:** Vitrine (N2), **9 de 12** critérios atendidos; **Finalizado: sim** do lado do código. Os três abertos dependem do responsável: publicar no Render (#4, critérios 3 e 7) e criar a conta do GoatCounter (#20, critério 5). O critério 9 atende com os alertas do Dependabot ligados (#35): em 06/12/2026 há 5 alertas abertos, todos de dependências de desenvolvimento (`cross-spawn`: 1 crítico e 2 altos; `minimatch`: 1 alto e 1 médio), e o `npm audit --omit=dev` dá 0. A decisão de risco "só desenvolvimento; produção 0" fica com o responsável. Detalhes em [docs/MVP.md](docs/MVP.md). O endereço `headset-store.onrender.com` deu 404 em 16/11/2026: o serviço ainda não existe.
 
-**O que foi feito em 18/11/2026** (PR feature → `developer/sprint-2026-11-19`; a `main` espera a revisão do responsável)
-- Página de produto sem saltos: CLS de 0,26 para 0 com a API lenta; a imagem do destaque só é baixada na vitrine (#31, #32).
-- Axe nas telas logadas (pedidos e admin), nos dois temas, e Esc no modal do admin com o foco de volta (#36).
+**Na `main`** (`edb418c`, PR #49, mesclado em 25/11/2026): tudo até o ciclo de 20/11.
+- 18/11 (PR #43, na `main` pelo PR #42 em 19/11): página de produto sem saltos, com o CLS de 0,26 para 0 e a imagem do destaque baixada só na vitrine (#31, #32); axe nas telas logadas, pedidos e admin, nos dois temas, e o Esc no modal do admin com o foco de volta (#36).
+- 20/11 (PR #48, na `main` pelo PR #49): o bloco Produto no `docs/MVP.md`, com o problema, o público, a hipótese e a métrica.
+- 16/11 (PR #38): axe sem nenhuma violação WCAG A/AA nos dois temas; testes de falha da vitrine; `npm audit` no CI (#26).
+- Ciclos de 07/11 a 10/11 (PR #29): Bootstrap por Sass (−43% de CSS), esqueleto da vitrine (LCP local de 3,40 s para 2,07 s), `/api/health` com o banco e a medição de uso pronta.
 
-**Feito em 16/11/2026** (na `main` pelo PR #38)
-- Axe sem nenhuma violação WCAG A/AA (antes só as sérias), nos temas claro e escuro, também no produto, no carrinho com item e no checkout. Ele achou um defeito real no resumo do carrinho, corrigido.
-- Testes de falha da vitrine: API lenta, falha de rede com "Tentar de novo" e lista vazia.
-- `npm audit` no CI: bloqueia alerta alto ou crítico de produção e só avisa sobre o resto (#26).
-- Patch e minor das dependências de produção; portas do Playwright trocáveis por variável.
-
-**Ciclos anteriores** (já na `main` pelo PR #29, mesclado em 16/11/2026)
-- 10/11 (PR #34): `/api/health` consulta o banco; medição de uso com GoatCounter pronta; meta da hipótese (decisão D1).
-- 09/11 (PR #30): esqueleto da vitrine no `index.html`; LCP local de 3,40 s para 2,07 s.
-- 07/11 (PR #27): Bootstrap por Sass (-43% de CSS, #21); `npm audit` zerado com Vitest 4 (#23).
+**Na sprint `developer/sprint-2026-12-10`** (espera o merge do responsável no PR [#52](https://github.com/douglasabnovato/headset/pull/52), para a `main`)
+- 06/12 (PR #50): as telas a 375 px e a 320 px, com axe nos dois temas, sem rolagem lateral e com a compra inteira só pelo teclado (#46). O teste achou o preço da linha do carrinho passando da tela no celular, e a correção entrou no mesmo PR.
+- 06/12 (este PR): o README e o `docs/MVP.md` no estado de hoje (#44).
 
 **Próximos passos**
-- [#31](https://github.com/douglasabnovato/headset/issues/31), [#32](https://github.com/douglasabnovato/headset/issues/32) e [#36](https://github.com/douglasabnovato/headset/issues/36): feitas na sprint, fecham no merge na `main`.
-- [#15](https://github.com/douglasabnovato/headset/issues/15) Medir o LCP no site publicado (local: 2,07 s).
-- Com o responsável: [#4](https://github.com/douglasabnovato/headset/issues/4) publicar no Render pelo Blueprint; [#20](https://github.com/douglasabnovato/headset/issues/20) criar a conta do GoatCounter; [#35](https://github.com/douglasabnovato/headset/issues/35) ligar os alertas do Dependabot (ligados em 16/11/2026, 0 alertas abertos; a issue fica para ele fechar); [#19](https://github.com/douglasabnovato/headset/issues/19) revisar a meta da hipótese.
+- [#46](https://github.com/douglasabnovato/headset/issues/46) e [#44](https://github.com/douglasabnovato/headset/issues/44): feitas na sprint, fecham no merge do PR #52.
+- [#45](https://github.com/douglasabnovato/headset/issues/45): refazer as 4 capturas do README, que são de 27/09/2026.
+- [#51](https://github.com/douglasabnovato/headset/issues/51): o rótulo do total do item para o leitor de tela e o "Remover" com 44 px.
+- **Com o responsável** (`depende-do-responsavel`):
+  - [#4](https://github.com/douglasabnovato/headset/issues/4): publicar no Render pelo Blueprint. Destrava a [#15](https://github.com/douglasabnovato/headset/issues/15), que mede o LCP no site publicado (o local dá 2,07 s).
+  - [#20](https://github.com/douglasabnovato/headset/issues/20): criar a conta do GoatCounter.
+  - [#19](https://github.com/douglasabnovato/headset/issues/19): revisar a meta da hipótese.
+  - [#35](https://github.com/douglasabnovato/headset/issues/35): os alertas estão ligados, mas há 5 abertos, todos de desenvolvimento. Falta a decisão de risco dele: atualizar o `cross-spawn` e o `minimatch` ou aceitar, já que a produção dá 0.
+  - [#18](https://github.com/douglasabnovato/headset/issues/18) e [#28](https://github.com/douglasabnovato/headset/issues/28): parecem cumpridas (a `main` protegida e o ciclo de 07/11 na `main`) e ficam para ele conferir e fechar.
 
 **Onde está a documentação**
 - [docs/MVP.md](docs/MVP.md): critérios, evidências e hipótese.
@@ -74,12 +75,15 @@ Cartão de teste: `4111 1111 1111 1111`, validade futura (ex.: `12/30`), CVV `12
 | Script | O que faz |
 |---|---|
 | `npm run dev` | API (tsx watch) + front (Vite) juntos |
+| `npm run dev:web` / `npm run dev:api` | só o front (Vite) / só a API (tsx watch) |
 | `npm test` | testes do front (Vitest) e da API (Vitest + Supertest, banco em memória) |
 | `npm run lint` | ESLint, sem avisos |
-| `npm run test:e2e` | Playwright: compra, falhas da vitrine e axe nos dois temas, com API em memória e sem serviço externo (portas: `E2E_API_PORT` e `E2E_WEB_PORT`, padrão 3333 e 4173) |
+| `npm run test:e2e` | Playwright: compra, falhas da vitrine, axe nos dois temas e celular a 375 px, com API em memória e sem serviço externo (portas: `E2E_API_PORT` e `E2E_WEB_PORT`, padrão 3333 e 4173) |
 | `npm run build` | checagem de tipos + build de produção em `dist/` |
 | `npm run db:seed` | apaga e recria os dados de exemplo (rode com a API parada, para não servir cache antigo) |
 | `npm run typecheck` | tipos do front e da API |
+| `npm start` | build e, juntos, a API e o `vite preview` (como no e2e) |
+| `npm run start:prod` | só a API, servindo o build (como no Render) |
 
 Variáveis opcionais em `server/.env` (veja `.env.example`). Em produção, `JWT_SECRET` é obrigatório.
 
@@ -137,8 +141,8 @@ Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESP
 
 - **Testes da API** (13): cadastro e login, cookie `httpOnly`, 401/403 por papel, CRUD e validações, upload inválido, cache, cotação com preço do servidor, pedido com baixa de estoque, *rollback* quando falta estoque, isolamento do histórico por cliente, relatórios.
 - **Testes do front** (18): checkout (Luhn, validade, máscaras, campos obrigatórios), espera do destaque, medição de uso e resumo do carrinho.
-- **Testes de ponta a ponta** (26, Playwright): compra completa (1); carregamento, falha de rede e catálogo vazio na vitrine (3); axe nos temas claro e escuro nas telas abertas (10) e nas logadas, pedidos e admin (4); adição ao carrinho só com o teclado e Esc no modal do admin (2); CLS do produto e da vitrine filtrada e imagem do destaque só na vitrine (6).
-- **Acessibilidade**: axe-core (WCAG 2.0/2.1 A e AA) sem violações em vitrine, produto, carrinho, entrar, checkout, pedidos e admin, nos temas claro e escuro; adição ao carrinho e modal do admin só com o teclado; foco visível, "pular para o conteúdo", `aria-live` para avisos e erros, `aria-invalid` + `aria-describedby` nos campos.
+- **Testes de ponta a ponta** (40, Playwright): compra completa (1); carregamento, falha de rede e catálogo vazio na vitrine (3); axe nos temas claro e escuro nas telas abertas (10) e nas logadas, pedidos e admin (4); adição ao carrinho só com o teclado e Esc no modal do admin (2); CLS do produto e da vitrine filtrada e imagem do destaque só na vitrine (6); celular a 375 px, com axe nos dois temas e sem rolagem lateral (10), a 320 px e com um nome longo (3) e a compra inteira só pelo teclado (1) (#46).
+- **Acessibilidade**: axe-core (WCAG 2.0/2.1 A e AA) sem violações em vitrine, produto, carrinho, entrar, checkout, pedidos e admin, nos temas claro e escuro, a 1280 px e a 375 px; adição ao carrinho e modal do admin só com o teclado; foco visível, "pular para o conteúdo", `aria-live` para avisos e erros, `aria-invalid` + `aria-describedby` nos campos.
 - **Segurança**: o CI falha com alerta alto ou crítico em dependência de produção (`npm audit --omit=dev --audit-level=high`) e só avisa sobre os demais.
 - **Performance**: rotas *lazy* (o checkout é um chunk próprio), imagens com dimensões e `loading="lazy"`, cache de listagem com invalidação, `ETag` com `Cache-Control: no-cache`, índices no banco, log de requisições acima de 300 ms.
 
