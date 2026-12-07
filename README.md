@@ -9,7 +9,7 @@
 
 ## Estado e próximos passos (06/12/2026)
 
-**Estado:** Vitrine (N2), **9 de 12** critérios atendidos; **Finalizado: sim** do lado do código. Os três abertos dependem do responsável: publicar no Render (#4, critérios 3 e 7) e criar a conta do GoatCounter (#20, critério 5). O critério 9 atende desde 16/11/2026, com os alertas do Dependabot ligados (#35): 0 alertas abertos e `npm audit --omit=dev` com 0. Detalhes em [docs/MVP.md](docs/MVP.md). O endereço `headset-store.onrender.com` deu 404 em 16/11/2026: o serviço ainda não existe.
+**Estado:** Vitrine (N2), **9 de 12** critérios atendidos; **Finalizado: sim** do lado do código. Os três abertos dependem do responsável: publicar no Render (#4, critérios 3 e 7) e criar a conta do GoatCounter (#20, critério 5). O critério 9 atende com os alertas do Dependabot ligados (#35): em 06/12/2026 há 5 alertas abertos, todos de dependências de desenvolvimento (`cross-spawn`: 1 crítico e 2 altos; `minimatch`: 1 alto e 1 médio), e o `npm audit --omit=dev` dá 0. A decisão de risco "só desenvolvimento; produção 0" fica com o responsável. Detalhes em [docs/MVP.md](docs/MVP.md). O endereço `headset-store.onrender.com` deu 404 em 16/11/2026: o serviço ainda não existe.
 
 **Na `main`** (`edb418c`, PR #49, mesclado em 25/11/2026): tudo até o ciclo de 20/11.
 - 18/11 (PR #43, na `main` pelo PR #42 em 19/11): página de produto sem saltos, com o CLS de 0,26 para 0 e a imagem do destaque baixada só na vitrine (#31, #32); axe nas telas logadas, pedidos e admin, nos dois temas, e o Esc no modal do admin com o foco de volta (#36).
@@ -29,7 +29,8 @@
   - [#4](https://github.com/douglasabnovato/headset/issues/4): publicar no Render pelo Blueprint. Destrava a [#15](https://github.com/douglasabnovato/headset/issues/15), que mede o LCP no site publicado (o local dá 2,07 s).
   - [#20](https://github.com/douglasabnovato/headset/issues/20): criar a conta do GoatCounter.
   - [#19](https://github.com/douglasabnovato/headset/issues/19): revisar a meta da hipótese.
-  - [#18](https://github.com/douglasabnovato/headset/issues/18), [#28](https://github.com/douglasabnovato/headset/issues/28) e [#35](https://github.com/douglasabnovato/headset/issues/35): parecem cumpridas (a `main` protegida, o ciclo de 07/11 na `main` e os alertas ligados) e ficam para ele conferir e fechar.
+  - [#35](https://github.com/douglasabnovato/headset/issues/35): os alertas estão ligados, mas há 5 abertos, todos de desenvolvimento. Falta a decisão de risco dele: atualizar o `cross-spawn` e o `minimatch` ou aceitar, já que a produção dá 0.
+  - [#18](https://github.com/douglasabnovato/headset/issues/18) e [#28](https://github.com/douglasabnovato/headset/issues/28): parecem cumpridas (a `main` protegida e o ciclo de 07/11 na `main`) e ficam para ele conferir e fechar.
 
 **Onde está a documentação**
 - [docs/MVP.md](docs/MVP.md): critérios, evidências e hipótese.
