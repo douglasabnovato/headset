@@ -3,8 +3,8 @@
 <p align="center">E-commerce de headphones fullstack em TypeScript · React + Vite + Bootstrap/LESS · Express + Drizzle ORM + SQLite</p>
 
 <p align="center">
-  <img alt="Vitrine no tema claro, a 1280 px: cabeçalho com busca, Desejos, Entrar, Carrinho e Tema escuro; destaque do Headset Kitty Quartz rosa por R$ 799,00 (de R$ 1.599,00) com Adicionar ao carrinho; abaixo, os filtros de tipo, conexão e ordem e o começo da grade de 24 headphones" src="./docs/imagens/vitrine-clara.jpg" width="620">
-  <img alt="Vitrine no celular, a 375 px, no tema escuro: cabeçalho com o botão do menu e o destaque do Headset Kitty Quartz por R$ 799,00, com Adicionar ao carrinho, Ver detalhes e Lista de desejos" src="./docs/imagens/vitrine-escura-mobile.jpg" width="200">
+  <img alt="Vitrine no tema claro, a 1280 px: destaque do Headset Kitty Quartz em oferta, filtros e o começo da grade de 24 headphones" src="./docs/imagens/vitrine-clara.jpg" width="620">
+  <img alt="Vitrine no celular, a 375 px, no tema escuro: o destaque do Headset Kitty Quartz com o botão Adicionar ao carrinho" src="./docs/imagens/vitrine-escura-mobile.jpg" width="200">
 </p>
 <p align="center"><sub>Capturas de 06/12/2026, no build local do commit <code>1d8f5d0</code> (sprint de 10/12), com os dados do seed.</sub></p>
 
@@ -164,7 +164,8 @@ headset/
 └── docs/                               especificação, exercícios e SQL
 ```
 
-<p align="center"><img alt="Checkout com validação: o aviso &quot;Revise os 11 campos destacados para concluir&quot;, o telefone e o CEP incompletos com a explicação de cada erro e os campos de endereço marcados como obrigatórios; ao lado, a sacola com o Headset Kitty Quartz e o total de R$ 799,00" src="./docs/imagens/checkout.jpg" width="420"> <img alt="Relatórios de vendas do admin: a tabela de vendas por estado, com pedidos, total e uma barra de cada UF (MG na frente, com R$ 32.468,00), e os 5 clientes que mais compraram, com o total e uma barra de cada um" src="./docs/imagens/admin.jpg" width="420"></p>
+<p align="center"><img alt="Checkout com validação: o aviso dos 2 campos e os erros no telefone e no CEP, ao lado da sacola com o total" src="./docs/imagens/checkout.jpg" width="620"></p>
+<p align="center"><img alt="Relatórios de vendas do admin: vendas por estado e os 5 clientes que mais compraram, com barras" src="./docs/imagens/admin.jpg" width="620"></p>
 <p align="center"><sub>Capturas de 06/12/2026, no build local do commit <code>1d8f5d0</code>, com os dados do seed (clientes fictícios) e uma conta <code>@empresa.test</code> no checkout.</sub></p>
 
 ---
