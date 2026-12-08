@@ -141,6 +141,19 @@ async function alturasDoRemover(page: Page) {
   for (const d of distancias) expect(d, `o Remover fica a ${d} px do "+"`).toBeGreaterThanOrEqual(16);
 }
 
+/* Na página do produto, o − e o + também com 44 × 44 px, e a quantidade e o "Adicionar ao carrinho" dentro da tela (R19 de UX/UI do #58) */
+async function quantidadeDoProduto(page: Page) {
+  const vw = await page.evaluate(() => document.documentElement.clientWidth);
+  for (const nome of ["Diminuir", "Aumentar"]) {
+    const caixa = (await page.getByRole("button", { name: new RegExp(`^${nome} quantidade de`) }).boundingBox())!;
+    expect(caixa.width, `o ${nome} tem ${caixa.width} px de largura`).toBeGreaterThanOrEqual(44);
+    expect(caixa.height, `o ${nome} tem ${caixa.height} px de altura`).toBeGreaterThanOrEqual(44);
+    expect(caixa.x + caixa.width).toBeLessThanOrEqual(vw);
+  }
+  const adicionar = (await page.getByRole("button", { name: "Adicionar ao carrinho" }).boundingBox())!;
+  expect(adicionar.x + adicionar.width).toBeLessThanOrEqual(vw);
+}
+
 /* O − e o + com pelo menos 44 × 44 px, e o Remover na mesma linha deles: os botões maiores não o empurram para baixo, nem a 320 px (#57) */
 async function botoesDaQuantidade(page: Page) {
   const medidas = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
@@ -174,6 +187,9 @@ for (const tema of ["light", "dark"] as const) {
     for (const largura of [320, 375, 1280]) {
       test(`Remover, − e + com 44 px e o total com rótulo no carrinho e no checkout a ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 812 });
+        await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
+        await quantidadeDoProduto(page);
+        await semRolagemLateral(page);
         await adicionarUmItem(page);
         await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
         await page.goto("/carrinho");
