@@ -141,19 +141,36 @@ async function alturasDoRemover(page: Page) {
   for (const d of distancias) expect(d, `o Remover fica a ${d} px do "+"`).toBeGreaterThanOrEqual(16);
 }
 
-for (const largura of [320, 375, 1280]) {
-  test(`Remover com 44 px no carrinho e no checkout a ${largura} px`, async ({ page }) => {
-    await page.setViewportSize({ width: largura, height: 812 });
-    await adicionarUmItem(page);
-    await page.goto("/carrinho");
-    await expect(page.getByRole("button", { name: /Finalizar compra/ })).toBeVisible();
-    await alturasDoRemover(page);
-    await semRolagemLateral(page);
+/* O que o leitor de tela ouve no total da linha, pela árvore de acessibilidade: um aria-hidden ou display: none no rótulo some daqui (R19 de QA do #56) */
+async function totalComRotulo(page: Page) {
+  for (const preco of await page.locator(".lista-carrinho__preco").all()) {
+    expect(await preco.ariaSnapshot()).toMatch(/Total do item: R\$\s?[\d.]+,\d{2}/);
+  }
+}
 
-    await page.getByRole("button", { name: /Finalizar compra/ }).click();
-    await criarContaAteOCheckout(page, `remover-${largura}`);
-    await alturasDoRemover(page);
-    await semRolagemLateral(page);
+/* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover (R19 de QA do #56) */
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`Remover e total do item, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+
+    for (const largura of [320, 375, 1280]) {
+      test(`Remover com 44 px e o total com rótulo no carrinho e no checkout a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await adicionarUmItem(page);
+        await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+        await page.goto("/carrinho");
+        await expect(page.getByRole("button", { name: /Finalizar compra/ })).toBeVisible();
+        await alturasDoRemover(page);
+        await totalComRotulo(page);
+        await semRolagemLateral(page);
+
+        await page.getByRole("button", { name: /Finalizar compra/ }).click();
+        await criarContaAteOCheckout(page, `remover-${tema}-${largura}`);
+        await alturasDoRemover(page);
+        await totalComRotulo(page);
+        await semRolagemLateral(page);
+      });
+    }
   });
 }
 
