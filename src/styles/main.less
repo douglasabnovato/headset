@@ -193,8 +193,8 @@ body {
     position: absolute;
     top: 0.6rem;
     right: 0.6rem;
-    width: 40px;
-    height: 40px;
+    width: 44px; /* 44 × 44, o alvo de toque da casa (#61; antes, 40 × 40) */
+    height: 44px;
     border-radius: 50%;
     border: 0;
     background: fade(#fff, 90%);
@@ -242,6 +242,10 @@ body {
    Antes, input-group-sm, com cerca de 28 × 31 px. A largura passa de 128 para 140 px: no carrinho, com o gap e o "Remover" (72 px),
    a linha usa 228 px e cabe nos 262 px do bloco a 320 px. Os sinais crescem para 1.125rem, para acompanhar o alvo */
 .quantidade { width: 140px; .btn { min-width: 44px; min-height: 44px; font-size: 1.125rem; } .form-control { min-height: 44px; } input { -moz-appearance: textfield; &::-webkit-inner-spin-button { -webkit-appearance: none; } } }
+/* Home: todos os botões com 44 px de altura, o alvo de toque da casa (#61). Antes, 38 px (btn padrão) e 35 × 38 na paginação.
+   Só pelas classes da home (o destaque, o card e a paginação da vitrine), sem regra global em .btn (Decisão LIDER do #61) */
+.destaque__acoes .btn, .produto-card__adicionar { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.paginacao-vitrine .page-link { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 /* "Adicionar à lista de desejos" com 44 px de altura, o alvo de toque da casa (#59; antes, 38 px) */
 .produto__desejo { min-height: 44px; display: inline-flex; align-items: center; }
 .resumo {

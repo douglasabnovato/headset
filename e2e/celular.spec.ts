@@ -159,6 +159,23 @@ async function quantidadeDoProduto(page: Page) {
   expect(adicionar.x + adicionar.width).toBeLessThanOrEqual(vw);
 }
 
+/* Na home, todo botão (e link com cara de botão) do main com pelo menos 44 × 44 px (#61). A contagem mínima barra a lista vazia:
+   evaluateAll não espera nada (R19 de QA do #60). São 25 alvos ou mais: o destaque (3), os cards (2 por card, 11 na 1ª página) e a paginação */
+async function botoesDaHome(page: Page) {
+  await page.goto("/");
+  await page.locator(".produto-card").first().waitFor();
+  await page.locator(".paginacao-vitrine").waitFor();
+  const alvos = await page.locator("main button, main a.btn").evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect();
+    return { nome: (e.getAttribute("aria-label") || e.textContent || "").trim(), l: r.width, a: r.height };
+  }));
+  expect(alvos.length).toBeGreaterThanOrEqual(25);
+  for (const { nome, l, a } of alvos) {
+    expect(l, `"${nome}" tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
+    expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  }
+}
+
 /* O − e o + com pelo menos 44 × 44 px, e o Remover na mesma linha deles: os botões maiores não o empurram para baixo, nem a 320 px (#57) */
 async function botoesDaQuantidade(page: Page) {
   const medidas = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
@@ -192,6 +209,8 @@ for (const tema of ["light", "dark"] as const) {
     for (const largura of [320, 375, 1280]) {
       test(`Remover, − e + com 44 px e o total com rótulo no carrinho e no checkout a ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 812 });
+        await botoesDaHome(page);
+        await semRolagemLateral(page);
         await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
         await quantidadeDoProduto(page);
         await semRolagemLateral(page);

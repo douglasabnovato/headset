@@ -81,7 +81,7 @@ export default function Home() {
             </ul>
             {dados.pages > 1 && (
               <nav aria-label="Páginas do catálogo" className="mt-4">
-                <ul className="pagination justify-content-center">
+                <ul className="pagination paginacao-vitrine justify-content-center">
                   {Array.from({ length: dados.pages }, (_, i) => i + 1).map((n) => (
                     <li key={n} className={`page-item ${n === dados.page ? "active" : ""}`}>
                       <button type="button" className="page-link" aria-current={n === dados.page ? "page" : undefined} onClick={() => filtrar("page", n === 1 ? "" : String(n))}>{n}</button>
