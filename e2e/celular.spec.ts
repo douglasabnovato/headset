@@ -58,12 +58,14 @@ for (const tema of ["light", "dark"] as const) {
   test.describe(`celular, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
     test.use({ colorScheme: tema, viewport: CELULAR, reducedMotion: "reduce" });
 
-    for (const caminho of ["/", "/entrar", PRODUTO]) {
+    /* A home com filtro também: o "Limpar filtros" só aparece nela (R19 de QA do #62) */
+    for (const caminho of ["/", "/?sort=menor-preco", "/entrar", PRODUTO]) {
       test(`axe e sem rolagem lateral em ${caminho}`, async ({ page }) => {
         await page.goto(caminho);
         await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
         await expect(page.getByRole("heading").first()).toBeVisible();
-        if (caminho === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
+        if (caminho.startsWith("/?") || caminho === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
+        if (caminho.startsWith("/?")) await expect(page.getByRole("button", { name: "Limpar filtros" }).first()).toBeVisible();
         if (caminho === PRODUTO) await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         expect(await violacoes(page)).toEqual([]);
         await semRolagemLateral(page);
@@ -380,3 +382,42 @@ test.describe("celular, só com o teclado", () => {
     await expect(page.getByRole("heading", { name: /Pedido #\d+ confirmado/ })).toBeFocused();
   });
 });
+
+/* Cabeçalho: todo alvo com pelo menos 44 px de altura, nas rotas principais, nos 2 temas, com o menu aberto no celular (#64).
+   A altura do cabeçalho no desktop fica em até 65 px: era 57, e a Decisão LIDER D10 pede o ok do responsável acima de +8 px */
+async function alvosDoCabecalho(page: Page, largura: number) {
+  const topo = page.locator("header.topo");
+  await topo.waitFor();
+  if (largura < 992) {
+    const abrir = page.getByRole("button", { name: "Abrir menu" });
+    const caixa = (await abrir.boundingBox())!;
+    expect(caixa.width, `o "Abrir menu" tem ${caixa.width} px de largura`).toBeGreaterThanOrEqual(44);
+    expect(caixa.height, `o "Abrir menu" tem ${caixa.height} px de altura`).toBeGreaterThanOrEqual(44);
+    await abrir.click();
+    await expect(page.getByRole("link", { name: /^Carrinho com/ })).toBeVisible();
+  } else {
+    const altura = await topo.evaluate((h) => h.getBoundingClientRect().height);
+    expect(altura, `o cabeçalho tem ${altura} px de altura no desktop`).toBeLessThanOrEqual(65);
+  }
+  const alvos = await topo.locator("a:visible, button:visible, input:visible").evaluateAll((els) => els.map((e) => [(e.getAttribute("aria-label") || e.textContent || e.getAttribute("placeholder") || "").trim(), e.getBoundingClientRect().height] as const));
+  /* O logo, a busca, o "Buscar", Desejos, Entrar, Carrinho e o tema; no celular, mais o "Fechar menu" */
+  expect(alvos.length).toBeGreaterThanOrEqual(7);
+  for (const [nome, a] of alvos) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+}
+
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`cabeçalho, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+    for (const largura of [320, 375, 1280]) {
+      test(`cabeçalho com 44 px nas rotas principais a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        for (const caminho of ["/", PRODUTO, "/carrinho", "/entrar"]) {
+          await page.goto(caminho);
+          await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+          await alvosDoCabecalho(page, largura);
+          await semRolagemLateral(page);
+        }
+      });
+    }
+  });
+}
