@@ -445,6 +445,15 @@ for (const tema of ["light", "dark"] as const) {
           await expect(page.locator("header.topo button.nav-link", { hasText: "Sair" })).toBeAttached();
           const nomes = await alvosDoCabecalho(page, largura);
           for (const esperado of [/Meus pedidos/, /Admin/, /Sair/]) expect(nomes.some((n) => esperado.test(n)), `faltou ${esperado} no cabeçalho`).toBe(true);
+          /* No menu recolhido, o "Sair" tem a largura e a borda esquerda do texto dos vizinhos (reconferência de UX/UI do #65) */
+          if (largura < 992) {
+            const [sair, admin] = await Promise.all(["button.nav-link", "a.nav-link[href=\"/admin/produtos\"]"].map((sel) => page.locator(`header.topo ${sel}`).first().evaluate((el) => {
+              const r = document.createRange(); r.selectNodeContents(el); const t = r.getClientRects()[0];
+              return { largura: el.getBoundingClientRect().width, texto: t.left };
+            })));
+            expect(Math.abs(sair.largura - admin.largura), `o "Sair" tem ${sair.largura} px e o "Admin" ${admin.largura}`).toBeLessThanOrEqual(1);
+            expect(Math.abs(sair.texto - admin.texto), `o texto do "Sair" começa em ${sair.texto} e o do "Admin" em ${admin.texto}`).toBeLessThanOrEqual(1);
+          }
           await semRolagemLateral(page);
         }
       });

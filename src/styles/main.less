@@ -139,6 +139,8 @@ body {
   .navbar-toggler { min-width: 44px; }
   /* No menu do celular, o "Sair" (btn-link) media 30 × 44: largura mínima de 44 px para todo link (R19 de UX/UI do #65, nota 1) */
   .nav-link { min-width: 44px; }
+  /* No menu recolhido, o "Sair" (um .btn, de texto centrado) ocupa a largura do menu e alinha o texto à esquerda, como os links vizinhos (reconferência de UX/UI do #65) */
+  @media (max-width: 991.98px) { button.nav-link { width: 100%; text-align: start; } }
 }
 #conteudo:focus { outline: none; }
 /* O rodapé começa abaixo da dobra: quando o conteúdo chega da API, ele desce fora da tela e não conta no CLS (#32) */
