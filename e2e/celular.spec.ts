@@ -58,12 +58,14 @@ for (const tema of ["light", "dark"] as const) {
   test.describe(`celular, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
     test.use({ colorScheme: tema, viewport: CELULAR, reducedMotion: "reduce" });
 
-    for (const caminho of ["/", "/entrar", PRODUTO]) {
+    /* A home com filtro também: o "Limpar filtros" só aparece nela (R19 de QA do #62) */
+    for (const caminho of ["/", "/?sort=menor-preco", "/entrar", PRODUTO]) {
       test(`axe e sem rolagem lateral em ${caminho}`, async ({ page }) => {
         await page.goto(caminho);
         await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
         await expect(page.getByRole("heading").first()).toBeVisible();
-        if (caminho === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
+        if (caminho.startsWith("/?") || caminho === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
+        if (caminho.startsWith("/?")) await expect(page.getByRole("button", { name: "Limpar filtros" }).first()).toBeVisible();
         if (caminho === PRODUTO) await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         expect(await violacoes(page)).toEqual([]);
         await semRolagemLateral(page);
@@ -380,3 +382,82 @@ test.describe("celular, só com o teclado", () => {
     await expect(page.getByRole("heading", { name: /Pedido #\d+ confirmado/ })).toBeFocused();
   });
 });
+
+/* Cabeçalho: todo alvo com pelo menos 44 px de altura, nas rotas principais, nos 2 temas, com o menu aberto no celular (#64).
+   A altura do cabeçalho no desktop fica em até 65 px: era 57, e a Decisão LIDER D10 pede o ok do responsável acima de +8 px */
+async function alvosDoCabecalho(page: Page, largura: number) {
+  const topo = page.locator("header.topo");
+  await topo.waitFor();
+  if (largura < 992) {
+    const abrir = page.getByRole("button", { name: "Abrir menu" });
+    const caixa = (await abrir.boundingBox())!;
+    expect(caixa.width, `o "Abrir menu" tem ${caixa.width} px de largura`).toBeGreaterThanOrEqual(44);
+    expect(caixa.height, `o "Abrir menu" tem ${caixa.height} px de altura`).toBeGreaterThanOrEqual(44);
+    await abrir.click();
+    await expect(page.getByRole("link", { name: /^Carrinho com/ })).toBeVisible();
+  } else {
+    const altura = await topo.evaluate((h) => h.getBoundingClientRect().height);
+    expect(altura, `o cabeçalho tem ${altura} px de altura no desktop`).toBeLessThanOrEqual(65);
+  }
+  const alvos = await topo.locator("a:visible, button:visible, input:visible").evaluateAll((els) => els.map((e) => [(e.getAttribute("aria-label") || e.textContent || e.getAttribute("placeholder") || "").trim(), e.getBoundingClientRect().height, e.getBoundingClientRect().width] as const));
+  /* O logo, a busca, o "Buscar", Desejos, Entrar, Carrinho e o tema; no celular, mais o "Fechar menu" */
+  expect(alvos.length).toBeGreaterThanOrEqual(7);
+  for (const [nome, a, l] of alvos) {
+    expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+    expect(l, `"${nome}" tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
+  }
+  return alvos.map(([nome]) => nome);
+}
+
+/* Conta de administração do seed (a mesma de acessibilidade-logado.spec.ts): logada, o cabeçalho ganha "Meus pedidos", "Admin" e "Sair" */
+const ADMIN = { email: "admin@headset.dev", senha: "Admin@123" };
+async function entrarComoAdmin(page: Page) {
+  await page.goto("/entrar?voltar=%2Fpedidos");
+  await page.locator('[name="email"]').fill(ADMIN.email);
+  await page.locator('[name="password"]').fill(ADMIN.senha);
+  await page.locator("#conteudo").getByRole("button", { name: "Entrar", exact: true }).click();
+  /* Pelo caminho: a URL de /entrar já tem "pedidos" no ?voltar= */
+  await page.waitForURL((url) => url.pathname === "/pedidos");
+}
+
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`cabeçalho, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+    for (const largura of [320, 375, 1280]) {
+      test(`cabeçalho com 44 px nas rotas principais a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        for (const caminho of ["/", PRODUTO, "/carrinho", "/entrar"]) {
+          await page.goto(caminho);
+          await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+          await alvosDoCabecalho(page, largura);
+          await semRolagemLateral(page);
+        }
+      });
+
+      /* Logado (R19 de QA do #65): sem login, o "Sair" encolhido passava */
+      test(`cabeçalho com 44 px logado como admin a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await entrarComoAdmin(page);
+        for (const caminho of ["/pedidos", "/admin/produtos", "/"]) {
+          await page.goto(caminho);
+          await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+          /* A sessão chega depois da página: espera o "Sair" existir antes de medir */
+          await expect(page.locator("header.topo button.nav-link", { hasText: "Sair" })).toBeAttached();
+          const nomes = await alvosDoCabecalho(page, largura);
+          /* Nomes exatos: /Admin/ casava com o texto escondido do "Sair da conta de Administração" (reconferência de QA do #65) */
+          for (const esperado of [/^Meus pedidos$/, /^Admin$/, /^Sair da conta/]) expect(nomes.some((n) => esperado.test(n)), `faltou ${esperado} no cabeçalho`).toBe(true);
+          /* No menu recolhido, o "Sair" tem a largura e a borda esquerda do texto dos vizinhos (reconferência de UX/UI do #65) */
+          if (largura < 992) {
+            const [sair, admin] = await Promise.all(["button.nav-link", "a.nav-link[href=\"/admin/produtos\"]"].map((sel) => page.locator(`header.topo ${sel}`).first().evaluate((el) => {
+              const r = document.createRange(); r.selectNodeContents(el); const t = r.getClientRects()[0];
+              return { largura: el.getBoundingClientRect().width, texto: t.left };
+            })));
+            expect(Math.abs(sair.largura - admin.largura), `o "Sair" tem ${sair.largura} px e o "Admin" ${admin.largura}`).toBeLessThanOrEqual(1);
+            expect(Math.abs(sair.texto - admin.texto), `o texto do "Sair" começa em ${sair.texto} e o do "Admin" em ${admin.texto}`).toBeLessThanOrEqual(1);
+          }
+          await semRolagemLateral(page);
+        }
+      });
+    }
+  });
+}
