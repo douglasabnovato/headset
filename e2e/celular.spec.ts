@@ -165,8 +165,9 @@ async function botoesDaHome(page: Page) {
   await page.goto("/");
   await page.locator(".produto-card").first().waitFor();
   await page.locator(".paginacao-vitrine").waitFor();
-  /* Os cards contados à parte: o total de alvos (≥ 25) só notava a falta a partir de 3 cards (R19 de QA do #62) */
-  expect(await page.locator(".produto-card").count()).toBeGreaterThanOrEqual(11);
+  /* Os cards contados à parte: o total de alvos (≥ 25) só notava a falta a partir de 3 cards (R19 de QA do #62).
+     A 1ª página tem 12 (POR_PAGINA); com ≥ 11, um card a menos passava (reconferência de QA do #62) */
+  expect(await page.locator(".produto-card").count()).toBeGreaterThanOrEqual(12);
   const alvos = await page.locator("main button, main a.btn").evaluateAll((els) => els.map((e) => {
     const r = e.getBoundingClientRect();
     return { nome: (e.getAttribute("aria-label") || e.textContent || "").trim(), l: r.width, a: r.height };
