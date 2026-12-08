@@ -26,12 +26,13 @@ export default function CartList({ cotacao, compacta = false }: { cotacao: Cotac
               <div className="small text-body-secondary">{p.color} · {moeda(p.priceCents)} cada</div>
               {problema === "indisponivel" && <div className="small text-danger" role="alert">Produto indisponível. Remova para continuar.</div>}
               {problema === "estoque" && <div className="small text-danger" role="alert">Só temos {linha?.product?.stock ?? 0} em estoque. Ajuste a quantidade.</div>}
-              <div className="lista-carrinho__acoes d-flex align-items-center gap-2 mt-2">
+              <div className="lista-carrinho__acoes d-flex align-items-center mt-2">
                 <Quantidade valor={quantidade} max={Math.max(quantidade, p.stock)} onChange={(n) => alterar(p.id, n)} rotulo={p.name} />
-                <button type="button" className="btn btn-link btn-sm text-danger" onClick={() => { remover(p.id); avisar(`${p.name} removido do carrinho.`, "info"); }} aria-label={`Remover ${p.name} ${p.color} do carrinho`}>Remover</button>
+                <button type="button" className="btn btn-link btn-sm text-danger lista-carrinho__remover" onClick={() => { remover(p.id); avisar(`${p.name} removido do carrinho.`, "info"); }} aria-label={`Remover ${p.name} ${p.color} do carrinho`}>Remover</button>
               </div>
             </div>
-            <strong className="lista-carrinho__preco text-nowrap">{moeda(p.priceCents * quantidade)}</strong>
+            {/* O rótulo oculto diz ao leitor de tela o que é esse valor; na tela, a posição explica (#51) */}
+            <strong className="lista-carrinho__preco text-nowrap"><span className="visually-hidden">Total do item: </span>{moeda(p.priceCents * quantidade)}</strong>
           </li>
         );
       })}

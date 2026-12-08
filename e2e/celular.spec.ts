@@ -126,6 +126,54 @@ test.describe("celular estreito, 320 px", () => {
   });
 });
 
+/* "Remover" com pelo menos 44 px de altura, o alvo de toque da casa, no carrinho e no checkout (#51). Antes era btn-sm, com cerca de 31 px */
+async function alturasDoRemover(page: Page) {
+  const alturas = await page.getByRole("button", { name: /^Remover .* do carrinho$/ }).evaluateAll((botoes) => botoes.map((b) => b.getBoundingClientRect().height));
+  expect(alturas.length).toBeGreaterThan(0);
+  for (const a of alturas) expect(a, `o Remover tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  /* Longe do "+": pelo menos 16 px entre os dois na mesma linha, ou o Remover numa linha abaixo (R19 de UX/UI do #56) */
+  const distancias = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
+    linhas.map((linha) => {
+      const mais = linha.querySelector('button[aria-label^="Aumentar"]')!.getBoundingClientRect();
+      const remover = linha.querySelector(".lista-carrinho__remover")!.getBoundingClientRect();
+      return remover.top >= mais.bottom ? Infinity : remover.left - mais.right;
+    }));
+  for (const d of distancias) expect(d, `o Remover fica a ${d} px do "+"`).toBeGreaterThanOrEqual(16);
+}
+
+/* O que o leitor de tela ouve no total da linha, pela árvore de acessibilidade: um aria-hidden ou display: none no rótulo some daqui (R19 de QA do #56) */
+async function totalComRotulo(page: Page) {
+  for (const preco of await page.locator(".lista-carrinho__preco").all()) {
+    expect(await preco.ariaSnapshot()).toMatch(/Total do item: R\$\s?[\d.]+,\d{2}/);
+  }
+}
+
+/* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover (R19 de QA do #56) */
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`Remover e total do item, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+
+    for (const largura of [320, 375, 1280]) {
+      test(`Remover com 44 px e o total com rótulo no carrinho e no checkout a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await adicionarUmItem(page);
+        await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+        await page.goto("/carrinho");
+        await expect(page.getByRole("button", { name: /Finalizar compra/ })).toBeVisible();
+        await alturasDoRemover(page);
+        await totalComRotulo(page);
+        await semRolagemLateral(page);
+
+        await page.getByRole("button", { name: /Finalizar compra/ }).click();
+        await criarContaAteOCheckout(page, `remover-${tema}-${largura}`);
+        await alturasDoRemover(page);
+        await totalComRotulo(page);
+        await semRolagemLateral(page);
+      });
+    }
+  });
+}
+
 /* Nome longo sem espaço (como na sonda da R19 da Esp QA): sem o min-width 0 do bloco do meio, a página passa da tela até 640 px */
 const NOME_LONGO = "HeadsetSuperUltraGamerProfissionalComMicrofone7.1";
 
