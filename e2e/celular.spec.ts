@@ -141,9 +141,14 @@ async function alturasDoRemover(page: Page) {
   for (const d of distancias) expect(d, `o Remover fica a ${d} px do "+"`).toBeGreaterThanOrEqual(16);
 }
 
-/* Na página do produto, o − e o + também com 44 × 44 px, e a quantidade e o "Adicionar ao carrinho" dentro da tela (R19 de UX/UI do #58) */
+/* Na página do produto, o − e o + também com 44 × 44 px, e a quantidade e o "Adicionar ao carrinho" dentro da tela (R19 de UX/UI do #58).
+   Todos os botões da página com pelo menos 44 px de altura: a lista de desejos tinha 38 px (#59) */
 async function quantidadeDoProduto(page: Page) {
+  await page.getByRole("button", { name: "Adicionar ao carrinho" }).waitFor();
   const vw = await page.evaluate(() => document.documentElement.clientWidth);
+  const botoes = await page.locator("main article button").evaluateAll((bs) => bs.map((b) => [(b.getAttribute("aria-label") || b.textContent || "").trim(), b.getBoundingClientRect().height] as const));
+  expect(botoes.length).toBeGreaterThanOrEqual(4);
+  for (const [nome, a] of botoes) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
   for (const nome of ["Diminuir", "Aumentar"]) {
     const caixa = (await page.getByRole("button", { name: new RegExp(`^${nome} quantidade de`) }).boundingBox())!;
     expect(caixa.width, `o ${nome} tem ${caixa.width} px de largura`).toBeGreaterThanOrEqual(44);
