@@ -126,6 +126,29 @@ test.describe("celular estreito, 320 px", () => {
   });
 });
 
+/* "Remover" com pelo menos 44 px de altura, o alvo de toque da casa, no carrinho e no checkout (#51). Antes era btn-sm, com cerca de 31 px */
+async function alturasDoRemover(page: Page) {
+  const alturas = await page.getByRole("button", { name: /^Remover .* do carrinho$/ }).evaluateAll((botoes) => botoes.map((b) => b.getBoundingClientRect().height));
+  expect(alturas.length).toBeGreaterThan(0);
+  for (const a of alturas) expect(a, `o Remover tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+}
+
+for (const largura of [320, 375, 1280]) {
+  test(`Remover com 44 px no carrinho e no checkout a ${largura} px`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: 812 });
+    await adicionarUmItem(page);
+    await page.goto("/carrinho");
+    await expect(page.getByRole("button", { name: /Finalizar compra/ })).toBeVisible();
+    await alturasDoRemover(page);
+    await semRolagemLateral(page);
+
+    await page.getByRole("button", { name: /Finalizar compra/ }).click();
+    await criarContaAteOCheckout(page, `remover-${largura}`);
+    await alturasDoRemover(page);
+    await semRolagemLateral(page);
+  });
+}
+
 /* Nome longo sem espaço (como na sonda da R19 da Esp QA): sem o min-width 0 do bloco do meio, a página passa da tela até 640 px */
 const NOME_LONGO = "HeadsetSuperUltraGamerProfissionalComMicrofone7.1";
 

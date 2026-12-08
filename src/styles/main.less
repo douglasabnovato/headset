@@ -228,6 +228,8 @@ body {
   .lista-carrinho__info { min-width: 0; overflow-wrap: anywhere; }
   /* Rede: se a quantidade (128 px) e o "Remover" (72 px) não couberem lado a lado, o "Remover" desce. A 320 px ainda cabem (bloco de 262 px) */
   .lista-carrinho__acoes { flex-wrap: wrap; }
+  /* O "Remover" é btn-sm (cerca de 31 px): 44 px de altura no carrinho e no checkout, o alvo de toque da casa (#51) */
+  .lista-carrinho__remover { min-height: 44px; display: inline-flex; align-items: center; }
   /* No celular, o preço da linha desce para baixo da foto e das ações, alinhado à direita */
   @media (max-width: 575.98px) {
     flex-wrap: wrap;
