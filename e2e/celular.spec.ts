@@ -165,6 +165,8 @@ async function botoesDaHome(page: Page) {
   await page.goto("/");
   await page.locator(".produto-card").first().waitFor();
   await page.locator(".paginacao-vitrine").waitFor();
+  /* Os cards contados à parte: o total de alvos (≥ 25) só notava a falta a partir de 3 cards (R19 de QA do #62) */
+  expect(await page.locator(".produto-card").count()).toBeGreaterThanOrEqual(11);
   const alvos = await page.locator("main button, main a.btn").evaluateAll((els) => els.map((e) => {
     const r = e.getBoundingClientRect();
     return { nome: (e.getAttribute("aria-label") || e.textContent || "").trim(), l: r.width, a: r.height };
@@ -174,6 +176,16 @@ async function botoesDaHome(page: Page) {
     expect(l, `"${nome}" tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
     expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
   }
+  /* A barra de filtros: os 3 selects com 44 px de altura; filtrando, o "Limpar filtros" também (#63) */
+  const alturaDosFiltros = () => page.locator("form.filtros select, form.filtros button").evaluateAll((els) => els.map((e) => [e.id || (e.textContent || "").trim(), e.getBoundingClientRect().height] as const));
+  const selects = await alturaDosFiltros();
+  expect(selects.length).toBeGreaterThanOrEqual(3);
+  for (const [nome, a] of selects) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  await page.locator("#f-ordem").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Limpar filtros" }).first().waitFor();
+  const filtrando = await alturaDosFiltros();
+  expect(filtrando.length).toBeGreaterThanOrEqual(4);
+  for (const [nome, a] of filtrando) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
 }
 
 /* O − e o + com pelo menos 44 × 44 px, e o Remover na mesma linha deles: os botões maiores não o empurram para baixo, nem a 320 px (#57) */
@@ -201,6 +213,21 @@ async function totalComRotulo(page: Page) {
   }
 }
 
+/* A home num teste próprio, nos 2 temas (antes ia dentro do teste do carrinho; R19 de QA do #62) */
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`home, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+    for (const largura of [320, 375, 1280]) {
+      test(`home: todos os botões e a barra de filtros com 44 px a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await botoesDaHome(page);
+        await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+        await semRolagemLateral(page);
+      });
+    }
+  });
+}
+
 /* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover nem o − e o + (R19 de QA do #56; #57) */
 for (const tema of ["light", "dark"] as const) {
   test.describe(`Remover, − e +, e total do item, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
@@ -209,8 +236,6 @@ for (const tema of ["light", "dark"] as const) {
     for (const largura of [320, 375, 1280]) {
       test(`Remover, − e + com 44 px e o total com rótulo no carrinho e no checkout a ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 812 });
-        await botoesDaHome(page);
-        await semRolagemLateral(page);
         await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
         await quantidadeDoProduto(page);
         await semRolagemLateral(page);

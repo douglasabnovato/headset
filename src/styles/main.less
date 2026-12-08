@@ -176,6 +176,10 @@ body {
 
 // Catálogo
 .filtros .form-select { min-width: 150px; }
+/* A barra de filtros da home com 44 px de altura, o alvo de toque da casa (#63). Antes, form-select-sm e btn-sm, com cerca de 31 px.
+   Só dentro de .filtros, sem regra global em .form-select ou .btn */
+.filtros .form-select, .filtros .btn { min-height: 44px; }
+.filtros .btn { display: inline-flex; align-items: center; }
 .produto-card {
   position: relative;
   overflow: hidden;
