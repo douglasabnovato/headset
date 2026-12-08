@@ -159,6 +159,36 @@ async function quantidadeDoProduto(page: Page) {
   expect(adicionar.x + adicionar.width).toBeLessThanOrEqual(vw);
 }
 
+/* Na home, todo botão (e link com cara de botão) do main com pelo menos 44 × 44 px (#61). A contagem mínima barra a lista vazia:
+   evaluateAll não espera nada (R19 de QA do #60). São 25 alvos ou mais: o destaque (3), os cards (2 por card, 11 na 1ª página) e a paginação */
+async function botoesDaHome(page: Page) {
+  await page.goto("/");
+  await page.locator(".produto-card").first().waitFor();
+  await page.locator(".paginacao-vitrine").waitFor();
+  /* Os cards contados à parte: o total de alvos (≥ 25) só notava a falta a partir de 3 cards (R19 de QA do #62).
+     A 1ª página tem 12 (POR_PAGINA); com ≥ 11, um card a menos passava (reconferência de QA do #62) */
+  expect(await page.locator(".produto-card").count()).toBeGreaterThanOrEqual(12);
+  const alvos = await page.locator("main button, main a.btn").evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect();
+    return { nome: (e.getAttribute("aria-label") || e.textContent || "").trim(), l: r.width, a: r.height };
+  }));
+  expect(alvos.length).toBeGreaterThanOrEqual(25);
+  for (const { nome, l, a } of alvos) {
+    expect(l, `"${nome}" tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
+    expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  }
+  /* A barra de filtros: os 3 selects com 44 px de altura; filtrando, o "Limpar filtros" também (#63) */
+  const alturaDosFiltros = () => page.locator("form.filtros select, form.filtros button").evaluateAll((els) => els.map((e) => [e.id || (e.textContent || "").trim(), e.getBoundingClientRect().height] as const));
+  const selects = await alturaDosFiltros();
+  expect(selects.length).toBeGreaterThanOrEqual(3);
+  for (const [nome, a] of selects) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  await page.locator("#f-ordem").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Limpar filtros" }).first().waitFor();
+  const filtrando = await alturaDosFiltros();
+  expect(filtrando.length).toBeGreaterThanOrEqual(4);
+  for (const [nome, a] of filtrando) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+}
+
 /* O − e o + com pelo menos 44 × 44 px, e o Remover na mesma linha deles: os botões maiores não o empurram para baixo, nem a 320 px (#57) */
 async function botoesDaQuantidade(page: Page) {
   const medidas = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
@@ -182,6 +212,21 @@ async function totalComRotulo(page: Page) {
   for (const preco of await page.locator(".lista-carrinho__preco").all()) {
     expect(await preco.ariaSnapshot()).toMatch(/Total do item: R\$\s?[\d.]+,\d{2}/);
   }
+}
+
+/* A home num teste próprio, nos 2 temas (antes ia dentro do teste do carrinho; R19 de QA do #62) */
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`home, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+    for (const largura of [320, 375, 1280]) {
+      test(`home: todos os botões e a barra de filtros com 44 px a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await botoesDaHome(page);
+        await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+        await semRolagemLateral(page);
+      });
+    }
+  });
 }
 
 /* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover nem o − e o + (R19 de QA do #56; #57) */
