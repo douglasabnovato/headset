@@ -131,6 +131,14 @@ async function alturasDoRemover(page: Page) {
   const alturas = await page.getByRole("button", { name: /^Remover .* do carrinho$/ }).evaluateAll((botoes) => botoes.map((b) => b.getBoundingClientRect().height));
   expect(alturas.length).toBeGreaterThan(0);
   for (const a of alturas) expect(a, `o Remover tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  /* Longe do "+": pelo menos 16 px entre os dois na mesma linha, ou o Remover numa linha abaixo (R19 de UX/UI do #56) */
+  const distancias = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
+    linhas.map((linha) => {
+      const mais = linha.querySelector('button[aria-label^="Aumentar"]')!.getBoundingClientRect();
+      const remover = linha.querySelector(".lista-carrinho__remover")!.getBoundingClientRect();
+      return remover.top >= mais.bottom ? Infinity : remover.left - mais.right;
+    }));
+  for (const d of distancias) expect(d, `o Remover fica a ${d} px do "+"`).toBeGreaterThanOrEqual(16);
 }
 
 for (const largura of [320, 375, 1280]) {
