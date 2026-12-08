@@ -444,7 +444,8 @@ for (const tema of ["light", "dark"] as const) {
           /* A sessão chega depois da página: espera o "Sair" existir antes de medir */
           await expect(page.locator("header.topo button.nav-link", { hasText: "Sair" })).toBeAttached();
           const nomes = await alvosDoCabecalho(page, largura);
-          for (const esperado of [/Meus pedidos/, /Admin/, /Sair/]) expect(nomes.some((n) => esperado.test(n)), `faltou ${esperado} no cabeçalho`).toBe(true);
+          /* Nomes exatos: /Admin/ casava com o texto escondido do "Sair da conta de Administração" (reconferência de QA do #65) */
+          for (const esperado of [/^Meus pedidos$/, /^Admin$/, /^Sair da conta/]) expect(nomes.some((n) => esperado.test(n)), `faltou ${esperado} no cabeçalho`).toBe(true);
           /* No menu recolhido, o "Sair" tem a largura e a borda esquerda do texto dos vizinhos (reconferência de UX/UI do #65) */
           if (largura < 992) {
             const [sair, admin] = await Promise.all(["button.nav-link", "a.nav-link[href=\"/admin/produtos\"]"].map((sel) => page.locator(`header.topo ${sel}`).first().evaluate((el) => {
