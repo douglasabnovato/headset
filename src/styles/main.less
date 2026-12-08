@@ -226,9 +226,12 @@ body {
   &.com-problema { background: fade(#dc3545, 6%); }
   /* min-width 0: sem ele o bloco do meio não encolhe, e o preço passa da tela a 375 px (#46) */
   .lista-carrinho__info { min-width: 0; overflow-wrap: anywhere; }
-  /* Rede: se a quantidade (128 px) e o "Remover" (72 px) não couberem lado a lado, o "Remover" desce. A 320 px ainda cabem (bloco de 262 px) */
-  /* 0,5rem entre as linhas e 16 px entre a quantidade e o "Remover" (R19 de UX/UI do #56; antes o gap-2, de 8 px) */
-  .lista-carrinho__acoes { flex-wrap: wrap; gap: 0.5rem 16px; }
+  /* Rede: se a quantidade (140 px) e o "Remover" (72 px) não couberem lado a lado, o "Remover" desce. A 320 px ainda cabem (bloco de 262 px) */
+  /* 16 px entre a quantidade e o "Remover", também quando ele desce de linha (R19 de UX/UI do #56, notas 1 e 0; antes o gap-2, de 8 px) */
+  .lista-carrinho__acoes { flex-wrap: wrap; gap: 16px; }
+  /* O − e o + com 44 × 44 px, o alvo de toque da casa (#57). Antes, input-group-sm, com cerca de 28 × 31 px.
+     A quantidade passa de 128 para 140 px: com o gap e o "Remover" (72 px), a linha usa 228 px e cabe nos 262 px do bloco a 320 px */
+  .quantidade { width: 140px; .btn { min-width: 44px; min-height: 44px; } .form-control { min-height: 44px; } }
   /* O "Remover" é btn-sm (cerca de 31 px): 44 px de altura no carrinho e no checkout, o alvo de toque da casa (#51).
      Na ponta da linha (margin-left: auto), longe do "+": a 8 px dele, um toque errado podia remover o item (R19 de UX/UI do #56) */
   .lista-carrinho__remover { min-height: 44px; display: inline-flex; align-items: center; margin-left: auto; }

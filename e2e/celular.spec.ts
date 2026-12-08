@@ -131,14 +131,32 @@ async function alturasDoRemover(page: Page) {
   const alturas = await page.getByRole("button", { name: /^Remover .* do carrinho$/ }).evaluateAll((botoes) => botoes.map((b) => b.getBoundingClientRect().height));
   expect(alturas.length).toBeGreaterThan(0);
   for (const a of alturas) expect(a, `o Remover tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
-  /* Longe do "+": pelo menos 16 px entre os dois na mesma linha, ou o Remover numa linha abaixo (R19 de UX/UI do #56) */
+  /* Longe do "+": pelo menos 16 px, na mesma linha ou, se o Remover descer, na vertical (R19 de UX/UI do #56, notas 1 e 0) */
   const distancias = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
     linhas.map((linha) => {
       const mais = linha.querySelector('button[aria-label^="Aumentar"]')!.getBoundingClientRect();
       const remover = linha.querySelector(".lista-carrinho__remover")!.getBoundingClientRect();
-      return remover.top >= mais.bottom ? Infinity : remover.left - mais.right;
+      return remover.top >= mais.bottom ? remover.top - mais.bottom : remover.left - mais.right;
     }));
   for (const d of distancias) expect(d, `o Remover fica a ${d} px do "+"`).toBeGreaterThanOrEqual(16);
+}
+
+/* O − e o + com pelo menos 44 × 44 px, e o Remover na mesma linha deles: os botões maiores não o empurram para baixo, nem a 320 px (#57) */
+async function botoesDaQuantidade(page: Page) {
+  const medidas = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
+    linhas.map((linha) => {
+      const [menos, mais] = ["Diminuir", "Aumentar"].map((n) => linha.querySelector(`button[aria-label^="${n}"]`)!.getBoundingClientRect());
+      const remover = linha.querySelector(".lista-carrinho__remover")!.getBoundingClientRect();
+      return { menos: [menos.width, menos.height], mais: [mais.width, mais.height], mesmaLinha: remover.top < mais.bottom };
+    }));
+  expect(medidas.length).toBeGreaterThan(0);
+  for (const m of medidas) {
+    for (const [nome, [l, a]] of [["−", m.menos], ["+", m.mais]] as const) {
+      expect(l, `o ${nome} tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
+      expect(a, `o ${nome} tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+    }
+    expect(m.mesmaLinha, "o Remover desceu para a linha de baixo").toBe(true);
+  }
 }
 
 /* O que o leitor de tela ouve no total da linha, pela árvore de acessibilidade: um aria-hidden ou display: none no rótulo some daqui (R19 de QA do #56) */
@@ -148,25 +166,27 @@ async function totalComRotulo(page: Page) {
   }
 }
 
-/* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover (R19 de QA do #56) */
+/* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover nem o − e o + (R19 de QA do #56; #57) */
 for (const tema of ["light", "dark"] as const) {
-  test.describe(`Remover e total do item, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+  test.describe(`Remover, − e +, e total do item, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
     test.use({ colorScheme: tema });
 
     for (const largura of [320, 375, 1280]) {
-      test(`Remover com 44 px e o total com rótulo no carrinho e no checkout a ${largura} px`, async ({ page }) => {
+      test(`Remover, − e + com 44 px e o total com rótulo no carrinho e no checkout a ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 812 });
         await adicionarUmItem(page);
         await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
         await page.goto("/carrinho");
         await expect(page.getByRole("button", { name: /Finalizar compra/ })).toBeVisible();
         await alturasDoRemover(page);
+        await botoesDaQuantidade(page);
         await totalComRotulo(page);
         await semRolagemLateral(page);
 
         await page.getByRole("button", { name: /Finalizar compra/ }).click();
         await criarContaAteOCheckout(page, `remover-${tema}-${largura}`);
         await alturasDoRemover(page);
+        await botoesDaQuantidade(page);
         await totalComRotulo(page);
         await semRolagemLateral(page);
       });
