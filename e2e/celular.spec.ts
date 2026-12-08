@@ -399,10 +399,25 @@ async function alvosDoCabecalho(page: Page, largura: number) {
     const altura = await topo.evaluate((h) => h.getBoundingClientRect().height);
     expect(altura, `o cabeçalho tem ${altura} px de altura no desktop`).toBeLessThanOrEqual(65);
   }
-  const alvos = await topo.locator("a:visible, button:visible, input:visible").evaluateAll((els) => els.map((e) => [(e.getAttribute("aria-label") || e.textContent || e.getAttribute("placeholder") || "").trim(), e.getBoundingClientRect().height] as const));
+  const alvos = await topo.locator("a:visible, button:visible, input:visible").evaluateAll((els) => els.map((e) => [(e.getAttribute("aria-label") || e.textContent || e.getAttribute("placeholder") || "").trim(), e.getBoundingClientRect().height, e.getBoundingClientRect().width] as const));
   /* O logo, a busca, o "Buscar", Desejos, Entrar, Carrinho e o tema; no celular, mais o "Fechar menu" */
   expect(alvos.length).toBeGreaterThanOrEqual(7);
-  for (const [nome, a] of alvos) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  for (const [nome, a, l] of alvos) {
+    expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+    expect(l, `"${nome}" tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
+  }
+  return alvos.map(([nome]) => nome);
+}
+
+/* Conta de administração do seed (a mesma de acessibilidade-logado.spec.ts): logada, o cabeçalho ganha "Meus pedidos", "Admin" e "Sair" */
+const ADMIN = { email: "admin@headset.dev", senha: "Admin@123" };
+async function entrarComoAdmin(page: Page) {
+  await page.goto("/entrar?voltar=%2Fpedidos");
+  await page.locator('[name="email"]').fill(ADMIN.email);
+  await page.locator('[name="password"]').fill(ADMIN.senha);
+  await page.locator("#conteudo").getByRole("button", { name: "Entrar", exact: true }).click();
+  /* Pelo caminho: a URL de /entrar já tem "pedidos" no ?voltar= */
+  await page.waitForURL((url) => url.pathname === "/pedidos");
 }
 
 for (const tema of ["light", "dark"] as const) {
@@ -415,6 +430,21 @@ for (const tema of ["light", "dark"] as const) {
           await page.goto(caminho);
           await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
           await alvosDoCabecalho(page, largura);
+          await semRolagemLateral(page);
+        }
+      });
+
+      /* Logado (R19 de QA do #65): sem login, o "Sair" encolhido passava */
+      test(`cabeçalho com 44 px logado como admin a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await entrarComoAdmin(page);
+        for (const caminho of ["/pedidos", "/admin/produtos", "/"]) {
+          await page.goto(caminho);
+          await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+          /* A sessão chega depois da página: espera o "Sair" existir antes de medir */
+          await expect(page.locator("header.topo button.nav-link", { hasText: "Sair" })).toBeAttached();
+          const nomes = await alvosDoCabecalho(page, largura);
+          for (const esperado of [/Meus pedidos/, /Admin/, /Sair/]) expect(nomes.some((n) => esperado.test(n)), `faltou ${esperado} no cabeçalho`).toBe(true);
           await semRolagemLateral(page);
         }
       });
