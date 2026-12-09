@@ -464,9 +464,11 @@ for (const tema of ["light", "dark"] as const) {
 
 /* Busca do cabeçalho (#55): o texto de exemplo aparece inteiro, anônimo e com o admin logado (3 links a mais no cabeçalho).
    Logado, entre 992 e 1199 px, a busca encolhia a 26 px: o menu fica recolhido até 1199 px e, aberto, a busca ocupa a linha.
-   A 1200 e a 1280 px, logado, sobram cerca de 15 px (234 úteis para 219 do texto) */
+   A 1200 px ou mais, logado, o campo tem 160 px úteis (o container fica em 1140 px até 1399): o texto de exemplo é "Modelo, cor ou tipo" */
 async function exemploCabe(page: Page) {
-  /* Mede com a fonte final: antes de ela carregar, a largura do texto e a do campo mudam */
+  /* Mede com a Poppins carregada, a fonte que o visitante vê. Sem ela, a medida dependia da fonte de reserva da máquina: no Windows
+     o texto antigo media 219 px e cabia; na CI (Linux), 248 px e não cabia; na Poppins, 245 */
+  await page.waitForFunction(() => [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Poppins" && f.status === "loaded"), null, { timeout: 30_000 });
   await page.evaluate(() => document.fonts.ready);
   return page.locator("#busca-topo").evaluate((el: HTMLInputElement) => {
     const cs = getComputedStyle(el);
@@ -477,7 +479,10 @@ async function exemploCabe(page: Page) {
   });
 }
 /* Um login só para as 4 larguras: a API limita as tentativas de entrar, e um login por largura estourava o limite na suíte inteira */
-test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page }) => {
+test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page, context }) => {
+  /* Só este teste deixa passar a Poppins (fonts.googleapis.com e fonts.gstatic.com); o resto da rede externa segue bloqueado */
+  await context.unrouteAll();
+  await context.route(/^https?:\/\/(?!localhost|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/, (rota) => rota.abort());
   const larguras = [992, 1199, 1200, 1280];
   for (const logado of [false, true]) {
     if (logado) await entrarComoAdmin(page);
