@@ -126,6 +126,10 @@ body {
   &__store { color: var(--bs-link-color); font-weight: 500; margin-left: 2px; }
 }
 .busca { max-width: 440px; }
+/* Menu recolhido até 1199 px (navbar-expand-xl, #55): com o admin logado, o cabeçalho tem 3 links a mais e, entre 992 e 1199 px,
+   não cabia numa linha; a busca encolhia a 26 px. A 1200 px ou mais, a margem da busca passa de 24 para 8 px (mx-xl-2), e o texto
+   de exemplo fica "Modelo, cor ou tipo" (153 px na Poppins), que cabe nos 160 px úteis com o admin logado; o antigo, "Buscar por
+   modelo, cor ou tipo", tinha 245 px. O rótulo escondido ("Buscar headphones") e o botão "Buscar" seguem dizendo o que o campo faz */
 .navbar-nav .nav-link,
 .tema-btn { white-space: nowrap; }
 /* Cabeçalho: todo alvo com pelo menos 44 px de altura, o alvo de toque da casa (#64). Antes, 38 a 40 px, e 31 no "Tema escuro" (btn-sm).
@@ -140,7 +144,7 @@ body {
   /* No menu do celular, o "Sair" (btn-link) media 30 × 44: largura mínima de 44 px para todo link (R19 de UX/UI do #65, nota 1) */
   .nav-link { min-width: 44px; }
   /* No menu recolhido, o "Sair" (um .btn, de texto centrado) ocupa a largura do menu e alinha o texto à esquerda, como os links vizinhos (reconferência de UX/UI do #65) */
-  @media (max-width: 991.98px) { button.nav-link { width: 100%; text-align: start; } }
+  @media (max-width: 1199.98px) { button.nav-link { width: 100%; text-align: start; } }
 }
 #conteudo:focus { outline: none; }
 /* O rodapé começa abaixo da dobra: quando o conteúdo chega da API, ele desce fora da tela e não conta no CLS (#32) */
