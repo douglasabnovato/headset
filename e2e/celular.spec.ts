@@ -388,7 +388,7 @@ test.describe("celular, só com o teclado", () => {
 async function alvosDoCabecalho(page: Page, largura: number) {
   const topo = page.locator("header.topo");
   await topo.waitFor();
-  if (largura < 992) {
+  if (largura < 1200) {
     const abrir = page.getByRole("button", { name: "Abrir menu" });
     const caixa = (await abrir.boundingBox())!;
     expect(caixa.width, `o "Abrir menu" tem ${caixa.width} px de largura`).toBeGreaterThanOrEqual(44);
@@ -447,7 +447,7 @@ for (const tema of ["light", "dark"] as const) {
           /* Nomes exatos: /Admin/ casava com o texto escondido do "Sair da conta de Administração" (reconferência de QA do #65) */
           for (const esperado of [/^Meus pedidos$/, /^Admin$/, /^Sair da conta/]) expect(nomes.some((n) => esperado.test(n)), `faltou ${esperado} no cabeçalho`).toBe(true);
           /* No menu recolhido, o "Sair" tem a largura e a borda esquerda do texto dos vizinhos (reconferência de UX/UI do #65) */
-          if (largura < 992) {
+          if (largura < 1200) {
             const [sair, admin] = await Promise.all(["button.nav-link", "a.nav-link[href=\"/admin/produtos\"]"].map((sel) => page.locator(`header.topo ${sel}`).first().evaluate((el) => {
               const r = document.createRange(); r.selectNodeContents(el); const t = r.getClientRects()[0];
               return { largura: el.getBoundingClientRect().width, texto: t.left };
@@ -461,3 +461,35 @@ for (const tema of ["light", "dark"] as const) {
     }
   });
 }
+
+/* Busca do cabeçalho (#55): o texto de exemplo aparece inteiro, anônimo e com o admin logado (3 links a mais no cabeçalho).
+   Logado, entre 992 e 1199 px, a busca encolhia a 26 px: o menu fica recolhido até 1199 px e, aberto, a busca ocupa a linha.
+   A 1200 e a 1280 px, logado, sobram cerca de 15 px (234 úteis para 219 do texto) */
+async function exemploCabe(page: Page) {
+  /* Mede com a fonte final: antes de ela carregar, a largura do texto e a do campo mudam */
+  await page.evaluate(() => document.fonts.ready);
+  return page.locator("#busca-topo").evaluate((el: HTMLInputElement) => {
+    const cs = getComputedStyle(el);
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const util = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    return { util: Math.round(util), texto: Math.ceil(ctx.measureText(el.placeholder).width) };
+  });
+}
+/* Um login só para as 4 larguras: a API limita as tentativas de entrar, e um login por largura estourava o limite na suíte inteira */
+test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page }) => {
+  const larguras = [992, 1199, 1200, 1280];
+  for (const logado of [false, true]) {
+    if (logado) await entrarComoAdmin(page);
+    for (const largura of larguras) {
+      await page.setViewportSize({ width: largura, height: 812 });
+      await page.goto("/");
+      if (logado) await expect(page.locator("header.topo button.nav-link", { hasText: "Sair" })).toBeAttached();
+      if (largura < 1200) await page.getByRole("button", { name: "Abrir menu" }).click();
+      await expect(page.locator("#busca-topo")).toBeVisible();
+      const { util, texto } = await exemploCabe(page);
+      expect(util, `${logado ? "admin" : "anônimo"} a ${largura} px: o texto de exemplo tem ${texto} px e o campo, ${util} px úteis`).toBeGreaterThanOrEqual(texto);
+      await semRolagemLateral(page);
+    }
+  }
+});
