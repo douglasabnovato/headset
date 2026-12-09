@@ -8,24 +8,23 @@
 </p>
 <p align="center"><sub>Capturas de 06/12/2026, no build local do commit <code>1d8f5d0</code> (sprint de 10/12), com os dados do seed.</sub></p>
 
-## Estado e próximos passos (06/12/2026)
+## Estado e próximos passos (09/12/2026)
 
 **Estado:** Vitrine (N2), **9 de 12** critérios atendidos; **Finalizado: sim** do lado do código. Os três abertos dependem do responsável: publicar no Render (#4, critérios 3 e 7) e criar a conta do GoatCounter (#20, critério 5). O critério 9 atende com os alertas do Dependabot ligados (#35): em 06/12/2026 há 5 alertas abertos, todos de dependências de desenvolvimento (`cross-spawn`: 1 crítico e 2 altos; `minimatch`: 1 alto e 1 médio), e o `npm audit --omit=dev` dá 0. A decisão de risco "só desenvolvimento; produção 0" fica com o responsável. Detalhes em [docs/MVP.md](docs/MVP.md). O endereço `headset-store.onrender.com` deu 404 em 16/11/2026: o serviço ainda não existe.
 
-**Na `main`** (`edb418c`, PR #49, mesclado em 25/11/2026): tudo até o ciclo de 20/11.
+**Na `main`** (`d5ee574`, PR #52, mesclado em 07/12/2026): tudo até 06/12, inclusive o celular a 375 px (#46), o README e o MVP de 06/12 (#44) e as capturas refeitas (#45).
 - 18/11 (PR #43, na `main` pelo PR #42 em 19/11): página de produto sem saltos, com o CLS de 0,26 para 0 e a imagem do destaque baixada só na vitrine (#31, #32); axe nas telas logadas, pedidos e admin, nos dois temas, e o Esc no modal do admin com o foco de volta (#36).
 - 20/11 (PR #48, na `main` pelo PR #49): o bloco Produto no `docs/MVP.md`, com o problema, o público, a hipótese e a métrica.
 - 16/11 (PR #38): axe sem nenhuma violação WCAG A/AA nos dois temas; testes de falha da vitrine; `npm audit` no CI (#26).
 - Ciclos de 07/11 a 10/11 (PR #29): Bootstrap por Sass (−43% de CSS), esqueleto da vitrine (LCP local de 3,40 s para 2,07 s), `/api/health` com o banco e a medição de uso pronta.
 
-**Na sprint `developer/sprint-2026-12-10`** (espera o merge do responsável no PR [#52](https://github.com/douglasabnovato/headset/pull/52), para a `main`)
-- 06/12 (PR #50): as telas a 375 px e a 320 px, com axe nos dois temas, sem rolagem lateral e com a compra inteira só pelo teclado (#46). O teste achou o preço da linha do carrinho passando da tela no celular, e a correção entrou no mesmo PR.
-- 06/12 (PR #53): o README e o `docs/MVP.md` no estado de hoje (#44).
-- 06/12 (PR #54): as 4 capturas do README refeitas no build local, com os dados do seed (#45).
+**Na sprint `developer/sprint-2026-12-10`** (depois do PR #52; vai à `main` no próximo merge do responsável)
+- 08/12 (PR #56): o total de cada linha do carrinho com rótulo para o leitor de tela e o "Remover" com 44 px (#51).
+- 08/12 e 09/12 (PRs #58, #60, #62, #65 e #66): alvos de toque com pelo menos 44 px no − e no + (#57), na lista de desejos (#59), nos botões e nos cards da home (#61, #63), no cabeçalho e no "Sair" (#64), e a busca do cabeçalho com o texto de exemplo inteiro (#55).
+- CI do push da sprint em `0dde9e7` ([run 48233252508](https://github.com/douglasabnovato/headset/actions/runs/48233252508), 09/12/2026): 21 testes do front, 13 da API e 67 de ponta a ponta.
 
 **Próximos passos**
-- [#46](https://github.com/douglasabnovato/headset/issues/46), [#44](https://github.com/douglasabnovato/headset/issues/44) e [#45](https://github.com/douglasabnovato/headset/issues/45): feitas na sprint, fecham no merge do PR #52 (as capturas foram refeitas em 06/12).
-- [#51](https://github.com/douglasabnovato/headset/issues/51): o rótulo do total do item para o leitor de tela e o "Remover" com 44 px.
+- [#51](https://github.com/douglasabnovato/headset/issues/51), [#55](https://github.com/douglasabnovato/headset/issues/55), [#57](https://github.com/douglasabnovato/headset/issues/57), [#59](https://github.com/douglasabnovato/headset/issues/59), [#61](https://github.com/douglasabnovato/headset/issues/61), [#63](https://github.com/douglasabnovato/headset/issues/63) e [#64](https://github.com/douglasabnovato/headset/issues/64): feitas na sprint, fecham no merge dela na `main`.
 - **Com o responsável** (`depende-do-responsavel`):
   - [#4](https://github.com/douglasabnovato/headset/issues/4): publicar no Render pelo Blueprint. Destrava a [#15](https://github.com/douglasabnovato/headset/issues/15), que mede o LCP no site publicado (o local dá 2,07 s).
   - [#20](https://github.com/douglasabnovato/headset/issues/20): criar a conta do GoatCounter.
@@ -142,7 +141,7 @@ Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESP
 
 - **Testes da API** (13): cadastro e login, cookie `httpOnly`, 401/403 por papel, CRUD e validações, upload inválido, cache, cotação com preço do servidor, pedido com baixa de estoque, *rollback* quando falta estoque, isolamento do histórico por cliente, relatórios.
 - **Testes do front** (18): checkout (Luhn, validade, máscaras, campos obrigatórios), espera do destaque, medição de uso e resumo do carrinho.
-- **Testes de ponta a ponta** (40, Playwright): compra completa (1); carregamento, falha de rede e catálogo vazio na vitrine (3); axe nos temas claro e escuro nas telas abertas (10) e nas logadas, pedidos e admin (4); adição ao carrinho só com o teclado e Esc no modal do admin (2); CLS do produto e da vitrine filtrada e imagem do destaque só na vitrine (6); celular a 375 px, com axe nos dois temas e sem rolagem lateral (10), a 320 px e com um nome longo (3) e a compra inteira só pelo teclado (1) (#46).
+- **Testes de ponta a ponta** (67 no CI de 09/12/2026, Playwright; a lista abaixo descreve os 40 de 06/12, e os outros conferem os alvos de toque de 44 px): compra completa (1); carregamento, falha de rede e catálogo vazio na vitrine (3); axe nos temas claro e escuro nas telas abertas (10) e nas logadas, pedidos e admin (4); adição ao carrinho só com o teclado e Esc no modal do admin (2); CLS do produto e da vitrine filtrada e imagem do destaque só na vitrine (6); celular a 375 px, com axe nos dois temas e sem rolagem lateral (10), a 320 px e com um nome longo (3) e a compra inteira só pelo teclado (1) (#46).
 - **Acessibilidade**: axe-core (WCAG 2.0/2.1 A e AA) sem violações em vitrine, produto, carrinho, entrar, checkout, pedidos e admin, nos temas claro e escuro, a 1280 px e a 375 px; adição ao carrinho e modal do admin só com o teclado; foco visível, "pular para o conteúdo", `aria-live` para avisos e erros, `aria-invalid` + `aria-describedby` nos campos.
 - **Segurança**: o CI falha com alerta alto ou crítico em dependência de produção (`npm audit --omit=dev --audit-level=high`) e só avisa sobre os demais.
 - **Performance**: rotas *lazy* (o checkout é um chunk próprio), imagens com dimensões e `loading="lazy"`, cache de listagem com invalidação, `ETag` com `Cache-Control: no-cache`, índices no banco, log de requisições acima de 300 ms.
