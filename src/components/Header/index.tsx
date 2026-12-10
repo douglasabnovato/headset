@@ -43,7 +43,7 @@ export default function Header() {
 
   return (
     <header className="topo sticky-top">
-      <nav className="navbar navbar-expand-lg" aria-label="Principal">
+      <nav className="navbar navbar-expand-xl" aria-label="Principal">
         <div className="container">
           <Link className="navbar-brand marca" to="/">
             <span className="marca__icone" aria-hidden="true">🎧</span> Headset<span className="marca__store">store</span>
@@ -52,12 +52,12 @@ export default function Header() {
             <span className="navbar-toggler-icon" />
           </button>
           <div className={`collapse navbar-collapse ${menuAberto ? "show" : ""}`} id="menu-principal">
-            <form className="busca d-flex my-2 my-lg-0 mx-lg-4 flex-grow-1" role="search" onSubmit={buscar}>
+            <form className="busca d-flex my-2 my-xl-0 mx-xl-2 flex-grow-1" role="search" onSubmit={buscar}>
               <label htmlFor="busca-topo" className="visually-hidden">Buscar headphones</label>
-              <input id="busca-topo" className="form-control" type="search" placeholder="Buscar por modelo, cor ou tipo" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <input id="busca-topo" className="form-control" type="search" placeholder="Modelo, cor ou tipo" value={busca} onChange={(e) => setBusca(e.target.value)} />
               <button className="btn btn-primary ms-2" type="submit">Buscar</button>
             </form>
-            <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-1" onClick={() => setMenuAberto(false)}>
+            <ul className="navbar-nav ms-auto align-items-xl-center gap-xl-1" onClick={() => setMenuAberto(false)}>
               <li className="nav-item"><NavLink className="nav-link" to="/desejos">Desejos{desejos.length > 0 && <span className="badge text-bg-secondary ms-1">{desejos.length}</span>}</NavLink></li>
               {user ? (
                 <>
@@ -74,7 +74,7 @@ export default function Header() {
                 </NavLink>
               </li>
               <li className="nav-item">
-                <button type="button" className="btn btn-outline-secondary btn-sm tema-btn ms-lg-2" aria-pressed={tema === "dark"} onClick={() => setTema(tema === "dark" ? "light" : "dark")}>
+                <button type="button" className="btn btn-outline-secondary btn-sm tema-btn ms-xl-2" aria-pressed={tema === "dark"} onClick={() => setTema(tema === "dark" ? "light" : "dark")}>
                   {tema === "dark" ? "☀️ Tema claro" : "🌙 Tema escuro"}
                 </button>
               </li>

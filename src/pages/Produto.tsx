@@ -64,7 +64,7 @@ export default function Produto() {
             </button>
           </div>
         )}
-        <button type="button" className="btn btn-outline-primary" aria-pressed={desejo} onClick={() => avisar(alternarDesejo(retrato(p)) ? "Adicionado à lista de desejos." : "Removido da lista de desejos.", "info")}>
+        <button type="button" className="btn btn-outline-primary produto__desejo" aria-pressed={desejo} onClick={() => avisar(alternarDesejo(retrato(p)) ? "Adicionado à lista de desejos." : "Removido da lista de desejos.", "info")}>
           {desejo ? "♥ Na lista de desejos" : "♡ Adicionar à lista de desejos"}
         </button>
       </div>

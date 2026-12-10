@@ -58,12 +58,14 @@ for (const tema of ["light", "dark"] as const) {
   test.describe(`celular, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
     test.use({ colorScheme: tema, viewport: CELULAR, reducedMotion: "reduce" });
 
-    for (const caminho of ["/", "/entrar", PRODUTO]) {
+    /* A home com filtro também: o "Limpar filtros" só aparece nela (R19 de QA do #62) */
+    for (const caminho of ["/", "/?sort=menor-preco", "/entrar", PRODUTO]) {
       test(`axe e sem rolagem lateral em ${caminho}`, async ({ page }) => {
         await page.goto(caminho);
         await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
         await expect(page.getByRole("heading").first()).toBeVisible();
-        if (caminho === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
+        if (caminho.startsWith("/?") || caminho === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
+        if (caminho.startsWith("/?")) await expect(page.getByRole("button", { name: "Limpar filtros" }).first()).toBeVisible();
         if (caminho === PRODUTO) await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         expect(await violacoes(page)).toEqual([]);
         await semRolagemLateral(page);
@@ -125,6 +127,140 @@ test.describe("celular estreito, 320 px", () => {
     await semRolagemLateral(page);
   });
 });
+
+/* "Remover" com pelo menos 44 px de altura, o alvo de toque da casa, no carrinho e no checkout (#51). Antes era btn-sm, com cerca de 31 px */
+async function alturasDoRemover(page: Page) {
+  const alturas = await page.getByRole("button", { name: /^Remover .* do carrinho$/ }).evaluateAll((botoes) => botoes.map((b) => b.getBoundingClientRect().height));
+  expect(alturas.length).toBeGreaterThan(0);
+  for (const a of alturas) expect(a, `o Remover tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  /* Longe do "+": pelo menos 16 px, na mesma linha ou, se o Remover descer, na vertical (R19 de UX/UI do #56, notas 1 e 0) */
+  const distancias = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
+    linhas.map((linha) => {
+      const mais = linha.querySelector('button[aria-label^="Aumentar"]')!.getBoundingClientRect();
+      const remover = linha.querySelector(".lista-carrinho__remover")!.getBoundingClientRect();
+      return remover.top >= mais.bottom ? remover.top - mais.bottom : remover.left - mais.right;
+    }));
+  for (const d of distancias) expect(d, `o Remover fica a ${d} px do "+"`).toBeGreaterThanOrEqual(16);
+}
+
+/* Na página do produto, o − e o + também com 44 × 44 px, e a quantidade e o "Adicionar ao carrinho" dentro da tela (R19 de UX/UI do #58).
+   Todos os botões da página com pelo menos 44 px de altura: a lista de desejos tinha 38 px (#59) */
+async function quantidadeDoProduto(page: Page) {
+  await page.getByRole("button", { name: "Adicionar ao carrinho" }).waitFor();
+  const vw = await page.evaluate(() => document.documentElement.clientWidth);
+  const botoes = await page.locator("main article button").evaluateAll((bs) => bs.map((b) => [(b.getAttribute("aria-label") || b.textContent || "").trim(), b.getBoundingClientRect().height] as const));
+  expect(botoes.length).toBeGreaterThanOrEqual(4);
+  for (const [nome, a] of botoes) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  for (const nome of ["Diminuir", "Aumentar"]) {
+    const caixa = (await page.getByRole("button", { name: new RegExp(`^${nome} quantidade de`) }).boundingBox())!;
+    expect(caixa.width, `o ${nome} tem ${caixa.width} px de largura`).toBeGreaterThanOrEqual(44);
+    expect(caixa.height, `o ${nome} tem ${caixa.height} px de altura`).toBeGreaterThanOrEqual(44);
+    expect(caixa.x + caixa.width).toBeLessThanOrEqual(vw);
+  }
+  const adicionar = (await page.getByRole("button", { name: "Adicionar ao carrinho" }).boundingBox())!;
+  expect(adicionar.x + adicionar.width).toBeLessThanOrEqual(vw);
+}
+
+/* Na home, todo botão (e link com cara de botão) do main com pelo menos 44 × 44 px (#61). A contagem mínima barra a lista vazia:
+   evaluateAll não espera nada (R19 de QA do #60). São 25 alvos ou mais: o destaque (3), os cards (2 por card, 11 na 1ª página) e a paginação */
+async function botoesDaHome(page: Page) {
+  await page.goto("/");
+  await page.locator(".produto-card").first().waitFor();
+  await page.locator(".paginacao-vitrine").waitFor();
+  /* Os cards contados à parte: o total de alvos (≥ 25) só notava a falta a partir de 3 cards (R19 de QA do #62).
+     A 1ª página tem 12 (POR_PAGINA); com ≥ 11, um card a menos passava (reconferência de QA do #62) */
+  expect(await page.locator(".produto-card").count()).toBeGreaterThanOrEqual(12);
+  const alvos = await page.locator("main button, main a.btn").evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect();
+    return { nome: (e.getAttribute("aria-label") || e.textContent || "").trim(), l: r.width, a: r.height };
+  }));
+  expect(alvos.length).toBeGreaterThanOrEqual(25);
+  for (const { nome, l, a } of alvos) {
+    expect(l, `"${nome}" tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
+    expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  }
+  /* A barra de filtros: os 3 selects com 44 px de altura; filtrando, o "Limpar filtros" também (#63) */
+  const alturaDosFiltros = () => page.locator("form.filtros select, form.filtros button").evaluateAll((els) => els.map((e) => [e.id || (e.textContent || "").trim(), e.getBoundingClientRect().height] as const));
+  const selects = await alturaDosFiltros();
+  expect(selects.length).toBeGreaterThanOrEqual(3);
+  for (const [nome, a] of selects) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+  await page.locator("#f-ordem").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Limpar filtros" }).first().waitFor();
+  const filtrando = await alturaDosFiltros();
+  expect(filtrando.length).toBeGreaterThanOrEqual(4);
+  for (const [nome, a] of filtrando) expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+}
+
+/* O − e o + com pelo menos 44 × 44 px, e o Remover na mesma linha deles: os botões maiores não o empurram para baixo, nem a 320 px (#57) */
+async function botoesDaQuantidade(page: Page) {
+  const medidas = await page.locator(".lista-carrinho__acoes").evaluateAll((linhas) =>
+    linhas.map((linha) => {
+      const [menos, mais] = ["Diminuir", "Aumentar"].map((n) => linha.querySelector(`button[aria-label^="${n}"]`)!.getBoundingClientRect());
+      const remover = linha.querySelector(".lista-carrinho__remover")!.getBoundingClientRect();
+      return { menos: [menos.width, menos.height], mais: [mais.width, mais.height], mesmaLinha: remover.top < mais.bottom };
+    }));
+  expect(medidas.length).toBeGreaterThan(0);
+  for (const m of medidas) {
+    for (const [nome, [l, a]] of [["−", m.menos], ["+", m.mais]] as const) {
+      expect(l, `o ${nome} tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
+      expect(a, `o ${nome} tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+    }
+    expect(m.mesmaLinha, "o Remover desceu para a linha de baixo").toBe(true);
+  }
+}
+
+/* O que o leitor de tela ouve no total da linha, pela árvore de acessibilidade: um aria-hidden ou display: none no rótulo some daqui (R19 de QA do #56) */
+async function totalComRotulo(page: Page) {
+  for (const preco of await page.locator(".lista-carrinho__preco").all()) {
+    expect(await preco.ariaSnapshot()).toMatch(/Total do item: R\$\s?[\d.]+,\d{2}/);
+  }
+}
+
+/* A home num teste próprio, nos 2 temas (antes ia dentro do teste do carrinho; R19 de QA do #62) */
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`home, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+    for (const largura of [320, 375, 1280]) {
+      test(`home: todos os botões e a barra de filtros com 44 px a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await botoesDaHome(page);
+        await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+        await semRolagemLateral(page);
+      });
+    }
+  });
+}
+
+/* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover nem o − e o + (R19 de QA do #56; #57) */
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`Remover, − e +, e total do item, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+
+    for (const largura of [320, 375, 1280]) {
+      test(`Remover, − e + com 44 px e o total com rótulo no carrinho e no checkout a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
+        await quantidadeDoProduto(page);
+        await semRolagemLateral(page);
+        await adicionarUmItem(page);
+        await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+        await page.goto("/carrinho");
+        await expect(page.getByRole("button", { name: /Finalizar compra/ })).toBeVisible();
+        await alturasDoRemover(page);
+        await botoesDaQuantidade(page);
+        await totalComRotulo(page);
+        await semRolagemLateral(page);
+
+        await page.getByRole("button", { name: /Finalizar compra/ }).click();
+        await criarContaAteOCheckout(page, `remover-${tema}-${largura}`);
+        await alturasDoRemover(page);
+        await botoesDaQuantidade(page);
+        await totalComRotulo(page);
+        await semRolagemLateral(page);
+      });
+    }
+  });
+}
 
 /* Nome longo sem espaço (como na sonda da R19 da Esp QA): sem o min-width 0 do bloco do meio, a página passa da tela até 640 px */
 const NOME_LONGO = "HeadsetSuperUltraGamerProfissionalComMicrofone7.1";
@@ -245,4 +381,120 @@ test.describe("celular, só com o teclado", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: /Pedido #\d+ confirmado/ })).toBeFocused();
   });
+});
+
+/* Cabeçalho: todo alvo com pelo menos 44 px de altura, nas rotas principais, nos 2 temas, com o menu aberto no celular (#64).
+   A altura do cabeçalho no desktop fica em até 65 px: era 57, e a Decisão LIDER D10 pede o ok do responsável acima de +8 px */
+async function alvosDoCabecalho(page: Page, largura: number) {
+  const topo = page.locator("header.topo");
+  await topo.waitFor();
+  if (largura < 1200) {
+    const abrir = page.getByRole("button", { name: "Abrir menu" });
+    const caixa = (await abrir.boundingBox())!;
+    expect(caixa.width, `o "Abrir menu" tem ${caixa.width} px de largura`).toBeGreaterThanOrEqual(44);
+    expect(caixa.height, `o "Abrir menu" tem ${caixa.height} px de altura`).toBeGreaterThanOrEqual(44);
+    await abrir.click();
+    await expect(page.getByRole("link", { name: /^Carrinho com/ })).toBeVisible();
+  } else {
+    const altura = await topo.evaluate((h) => h.getBoundingClientRect().height);
+    expect(altura, `o cabeçalho tem ${altura} px de altura no desktop`).toBeLessThanOrEqual(65);
+  }
+  const alvos = await topo.locator("a:visible, button:visible, input:visible").evaluateAll((els) => els.map((e) => [(e.getAttribute("aria-label") || e.textContent || e.getAttribute("placeholder") || "").trim(), e.getBoundingClientRect().height, e.getBoundingClientRect().width] as const));
+  /* O logo, a busca, o "Buscar", Desejos, Entrar, Carrinho e o tema; no celular, mais o "Fechar menu" */
+  expect(alvos.length).toBeGreaterThanOrEqual(7);
+  for (const [nome, a, l] of alvos) {
+    expect(a, `"${nome}" tem ${a} px de altura`).toBeGreaterThanOrEqual(44);
+    expect(l, `"${nome}" tem ${l} px de largura`).toBeGreaterThanOrEqual(44);
+  }
+  return alvos.map(([nome]) => nome);
+}
+
+/* Conta de administração do seed (a mesma de acessibilidade-logado.spec.ts): logada, o cabeçalho ganha "Meus pedidos", "Admin" e "Sair" */
+const ADMIN = { email: "admin@headset.dev", senha: "Admin@123" };
+async function entrarComoAdmin(page: Page) {
+  await page.goto("/entrar?voltar=%2Fpedidos");
+  await page.locator('[name="email"]').fill(ADMIN.email);
+  await page.locator('[name="password"]').fill(ADMIN.senha);
+  await page.locator("#conteudo").getByRole("button", { name: "Entrar", exact: true }).click();
+  /* Pelo caminho: a URL de /entrar já tem "pedidos" no ?voltar= */
+  await page.waitForURL((url) => url.pathname === "/pedidos");
+}
+
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`cabeçalho, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
+    test.use({ colorScheme: tema });
+    for (const largura of [320, 375, 1280]) {
+      test(`cabeçalho com 44 px nas rotas principais a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        for (const caminho of ["/", PRODUTO, "/carrinho", "/entrar"]) {
+          await page.goto(caminho);
+          await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+          await alvosDoCabecalho(page, largura);
+          await semRolagemLateral(page);
+        }
+      });
+
+      /* Logado (R19 de QA do #65): sem login, o "Sair" encolhido passava */
+      test(`cabeçalho com 44 px logado como admin a ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 812 });
+        await entrarComoAdmin(page);
+        for (const caminho of ["/pedidos", "/admin/produtos", "/"]) {
+          await page.goto(caminho);
+          await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
+          /* A sessão chega depois da página: espera o "Sair" existir antes de medir */
+          await expect(page.locator("header.topo button.nav-link", { hasText: "Sair" })).toBeAttached();
+          const nomes = await alvosDoCabecalho(page, largura);
+          /* Nomes exatos: /Admin/ casava com o texto escondido do "Sair da conta de Administração" (reconferência de QA do #65) */
+          for (const esperado of [/^Meus pedidos$/, /^Admin$/, /^Sair da conta/]) expect(nomes.some((n) => esperado.test(n)), `faltou ${esperado} no cabeçalho`).toBe(true);
+          /* No menu recolhido, o "Sair" tem a largura e a borda esquerda do texto dos vizinhos (reconferência de UX/UI do #65) */
+          if (largura < 1200) {
+            const [sair, admin] = await Promise.all(["button.nav-link", "a.nav-link[href=\"/admin/produtos\"]"].map((sel) => page.locator(`header.topo ${sel}`).first().evaluate((el) => {
+              const r = document.createRange(); r.selectNodeContents(el); const t = r.getClientRects()[0];
+              return { largura: el.getBoundingClientRect().width, texto: t.left };
+            })));
+            expect(Math.abs(sair.largura - admin.largura), `o "Sair" tem ${sair.largura} px e o "Admin" ${admin.largura}`).toBeLessThanOrEqual(1);
+            expect(Math.abs(sair.texto - admin.texto), `o texto do "Sair" começa em ${sair.texto} e o do "Admin" em ${admin.texto}`).toBeLessThanOrEqual(1);
+          }
+          await semRolagemLateral(page);
+        }
+      });
+    }
+  });
+}
+
+/* Busca do cabeçalho (#55): o texto de exemplo aparece inteiro, anônimo e com o admin logado (3 links a mais no cabeçalho).
+   Logado, entre 992 e 1199 px, a busca encolhia a 26 px: o menu fica recolhido até 1199 px e, aberto, a busca ocupa a linha.
+   A 1200 px ou mais, logado, o campo tem 160 px úteis (o container fica em 1140 px até 1399): o texto de exemplo é "Modelo, cor ou tipo" */
+async function exemploCabe(page: Page) {
+  /* Mede com a Poppins carregada, a fonte que o visitante vê. Sem ela, a medida dependia da fonte de reserva da máquina: no Windows
+     o texto antigo media 219 px e cabia; na CI (Linux), 248 px e não cabia; na Poppins, 245 */
+  await page.waitForFunction(() => [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Poppins" && f.status === "loaded"), null, { timeout: 30_000 });
+  await page.evaluate(() => document.fonts.ready);
+  return page.locator("#busca-topo").evaluate((el: HTMLInputElement) => {
+    const cs = getComputedStyle(el);
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const util = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    return { util: Math.round(util), texto: Math.ceil(ctx.measureText(el.placeholder).width) };
+  });
+}
+/* Um login só para as 4 larguras: a API limita as tentativas de entrar, e um login por largura estourava o limite na suíte inteira */
+test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page, context }) => {
+  /* Só este teste deixa passar a Poppins (fonts.googleapis.com e fonts.gstatic.com); o resto da rede externa segue bloqueado */
+  await context.unrouteAll();
+  await context.route(/^https?:\/\/(?!localhost|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/, (rota) => rota.abort());
+  const larguras = [992, 1199, 1200, 1280];
+  for (const logado of [false, true]) {
+    if (logado) await entrarComoAdmin(page);
+    for (const largura of larguras) {
+      await page.setViewportSize({ width: largura, height: 812 });
+      await page.goto("/");
+      if (logado) await expect(page.locator("header.topo button.nav-link", { hasText: "Sair" })).toBeAttached();
+      if (largura < 1200) await page.getByRole("button", { name: "Abrir menu" }).click();
+      await expect(page.locator("#busca-topo")).toBeVisible();
+      const { util, texto } = await exemploCabe(page);
+      expect(util, `${logado ? "admin" : "anônimo"} a ${largura} px: o texto de exemplo tem ${texto} px e o campo, ${util} px úteis`).toBeGreaterThanOrEqual(texto);
+      await semRolagemLateral(page);
+    }
+  }
 });

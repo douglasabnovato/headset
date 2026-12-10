@@ -126,8 +126,26 @@ body {
   &__store { color: var(--bs-link-color); font-weight: 500; margin-left: 2px; }
 }
 .busca { max-width: 440px; }
+/* Menu recolhido até 1199 px (navbar-expand-xl, #55): com o admin logado, o cabeçalho tem 3 links a mais e, entre 992 e 1199 px,
+   não cabia numa linha; a busca encolhia a 26 px. A 1200 px ou mais, a margem da busca passa de 24 para 8 px (mx-xl-2), e o texto
+   de exemplo fica "Modelo, cor ou tipo" (153 px na Poppins), que cabe nos 160 px úteis com o admin logado; o antigo, "Buscar por
+   modelo, cor ou tipo", tinha 245 px. O rótulo escondido ("Buscar headphones") e o botão "Buscar" seguem dizendo o que o campo faz */
 .navbar-nav .nav-link,
 .tema-btn { white-space: nowrap; }
+/* Cabeçalho: todo alvo com pelo menos 44 px de altura, o alvo de toque da casa (#64). Antes, 38 a 40 px, e 31 no "Tema escuro" (btn-sm).
+   Só dentro de .topo, sem regra global em .btn ou .nav-link */
+.topo {
+  .navbar-brand, .navbar-toggler, .busca .form-control, .busca .btn, .nav-link, .tema-btn { min-height: 44px; }
+  /* O logo e os links pelo padding, não por flex: com flex, os espaços entre o emoji e o texto somem */
+  .navbar-brand { padding-block: 7px; }
+  .nav-link { padding-block: 10px; }
+  .busca .btn, .tema-btn { display: inline-flex; align-items: center; }
+  .navbar-toggler { min-width: 44px; }
+  /* No menu do celular, o "Sair" (btn-link) media 30 × 44: largura mínima de 44 px para todo link (R19 de UX/UI do #65, nota 1) */
+  .nav-link { min-width: 44px; }
+  /* No menu recolhido, o "Sair" (um .btn, de texto centrado) ocupa a largura do menu e alinha o texto à esquerda, como os links vizinhos (reconferência de UX/UI do #65) */
+  @media (max-width: 1199.98px) { button.nav-link { width: 100%; text-align: start; } }
+}
 #conteudo:focus { outline: none; }
 /* O rodapé começa abaixo da dobra: quando o conteúdo chega da API, ele desce fora da tela e não conta no CLS (#32) */
 #conteudo { min-height: 100vh; }
@@ -176,6 +194,10 @@ body {
 
 // Catálogo
 .filtros .form-select { min-width: 150px; }
+/* A barra de filtros da home com 44 px de altura, o alvo de toque da casa (#63). Antes, form-select-sm e btn-sm, com cerca de 31 px.
+   Só dentro de .filtros, sem regra global em .form-select ou .btn */
+.filtros .form-select, .filtros .btn { min-height: 44px; }
+.filtros .btn { display: inline-flex; align-items: center; }
 .produto-card {
   position: relative;
   overflow: hidden;
@@ -193,8 +215,8 @@ body {
     position: absolute;
     top: 0.6rem;
     right: 0.6rem;
-    width: 40px;
-    height: 40px;
+    width: 44px; /* 44 × 44, o alvo de toque da casa (#61; antes, 40 × 40) */
+    height: 44px;
     border-radius: 50%;
     border: 0;
     background: fade(#fff, 90%);
@@ -226,15 +248,28 @@ body {
   &.com-problema { background: fade(#dc3545, 6%); }
   /* min-width 0: sem ele o bloco do meio não encolhe, e o preço passa da tela a 375 px (#46) */
   .lista-carrinho__info { min-width: 0; overflow-wrap: anywhere; }
-  /* Rede: se a quantidade (128 px) e o "Remover" (72 px) não couberem lado a lado, o "Remover" desce. A 320 px ainda cabem (bloco de 262 px) */
-  .lista-carrinho__acoes { flex-wrap: wrap; }
+  /* Rede: se a quantidade (140 px) e o "Remover" (72 px) não couberem lado a lado, o "Remover" desce. A 320 px ainda cabem (bloco de 262 px) */
+  /* 16 px entre a quantidade e o "Remover", também quando ele desce de linha (R19 de UX/UI do #56, notas 1 e 0; antes o gap-2, de 8 px) */
+  .lista-carrinho__acoes { flex-wrap: wrap; gap: 16px; }
+  /* O "Remover" é btn-sm (cerca de 31 px): 44 px de altura no carrinho e no checkout, o alvo de toque da casa (#51).
+     Na ponta da linha (margin-left: auto), longe do "+": a 8 px dele, um toque errado podia remover o item (R19 de UX/UI do #56) */
+  .lista-carrinho__remover { min-height: 44px; display: inline-flex; align-items: center; margin-left: auto; }
   /* No celular, o preço da linha desce para baixo da foto e das ações, alinhado à direita */
   @media (max-width: 575.98px) {
     flex-wrap: wrap;
     .lista-carrinho__preco { flex-basis: 100%; text-align: end; }
   }
 }
-.quantidade { width: 128px; input { -moz-appearance: textfield; &::-webkit-inner-spin-button { -webkit-appearance: none; } } }
+/* O − e o + com 44 × 44 px, o alvo de toque da casa, no carrinho, no checkout e na página do produto (#57; R19 de UX/UI do #58).
+   Antes, input-group-sm, com cerca de 28 × 31 px. A largura passa de 128 para 140 px: no carrinho, com o gap e o "Remover" (72 px),
+   a linha usa 228 px e cabe nos 262 px do bloco a 320 px. Os sinais crescem para 1.125rem, para acompanhar o alvo */
+.quantidade { width: 140px; .btn { min-width: 44px; min-height: 44px; font-size: 1.125rem; } .form-control { min-height: 44px; } input { -moz-appearance: textfield; &::-webkit-inner-spin-button { -webkit-appearance: none; } } }
+/* Home: todos os botões com 44 px de altura, o alvo de toque da casa (#61). Antes, 38 px (btn padrão) e 35 × 38 na paginação.
+   Só pelas classes da home (o destaque, o card e a paginação da vitrine), sem regra global em .btn (Decisão LIDER do #61) */
+.destaque__acoes .btn, .produto-card__adicionar { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.paginacao-vitrine .page-link { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+/* "Adicionar à lista de desejos" com 44 px de altura, o alvo de toque da casa (#59; antes, 38 px) */
+.produto__desejo { min-height: 44px; display: inline-flex; align-items: center; }
 .resumo {
   div { display: flex; justify-content: space-between; margin-bottom: 0.4rem; }
   dt { font-weight: 400; }
