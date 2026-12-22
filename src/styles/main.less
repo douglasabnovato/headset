@@ -277,6 +277,9 @@ body {
   &__total { font-size: 1.2rem; font-weight: 700; border-top: 1px solid var(--bs-border-color-translucent); padding-top: 0.6rem; }
 }
 .resumo-card.sticky-lg-top { top: 90px; }
+/* O cabeçalho e a sacola do checkout são sticky com o mesmo z-index (1020), e a sacola vem depois: com a página rolada, de 992 a 1199 px,
+   ela cobria os links do menu aberto (#69) */
+.topo.sticky-top { z-index: 1021; }
 fieldset.card legend { float: none; width: auto; }
 .campo__giro { position: absolute; right: 0.75rem; top: 50%; margin-top: -0.5rem; }
 .sucesso-pedido {

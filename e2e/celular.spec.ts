@@ -247,6 +247,34 @@ test("checkout: o Remover fica a pelo menos 16 px do + a 992, 1024 e 1199 px", a
   }
 });
 
+/* O menu recolhido vai até 1199 px e a sacola do checkout fica presa no topo desde 992 px: aberto, o menu tem de ficar por cima dela */
+test("checkout: a sacola não cobre o menu aberto a 992, 1024 e 1199 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 812 });
+  await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
+  await adicionarUmItem(page);
+  await page.goto("/carrinho");
+  await page.getByRole("button", { name: /Finalizar compra/ }).click();
+  await criarContaAteOCheckout(page, "menu-lg");
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  for (const largura of [992, 1024, 1199]) {
+    await page.setViewportSize({ width: largura, height: 812 });
+    await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    const { sobrepoe, cobertos } = await page.evaluate(() => {
+      const menu = document.querySelector("header.topo")!.getBoundingClientRect();
+      const sacola = document.querySelector(".resumo-card")!.getBoundingClientRect();
+      const alvos = [...document.querySelectorAll<HTMLElement>("#menu-principal .nav-link, #menu-principal button, #menu-principal input")];
+      const cobertos = alvos.filter((alvo) => {
+        const r = alvo.getBoundingClientRect();
+        return [r.left + 4, (r.left + r.right) / 2, r.right - 4].some((x) => document.elementFromPoint(x, (r.top + r.bottom) / 2)?.closest(".resumo-card"));
+      });
+      return { sobrepoe: sacola.top < menu.bottom, cobertos: cobertos.map((alvo) => alvo.textContent || alvo.id) };
+    });
+    expect(sobrepoe, `a ${largura} px, a sacola e o menu ocupam a mesma altura (senão o teste não prova nada)`).toBe(true);
+    expect(cobertos, `a ${largura} px, itens do menu cobertos pela sacola`).toEqual([]);
+  }
+});
+
 /* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover nem o − e o + (R19 de QA do #56; #57) */
 for (const tema of ["light", "dark"] as const) {
   test.describe(`Remover, − e +, e total do item, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
