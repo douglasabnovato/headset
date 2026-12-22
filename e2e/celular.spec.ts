@@ -231,6 +231,22 @@ for (const tema of ["light", "dark"] as const) {
   });
 }
 
+/* De 992 a 1199 px, a coluna do pedido no checkout é estreita e o Remover desce para baixo do "+". Tem de ficar a 16 px dele:
+   eram 8 px no ab8ee2b, e as outras larguras testadas não passam por essa faixa (parecer da Esp UX/UI de 21/12) */
+test("checkout: o Remover fica a pelo menos 16 px do + a 992, 1024 e 1199 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 812 });
+  await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
+  await adicionarUmItem(page);
+  await page.goto("/carrinho");
+  await page.getByRole("button", { name: /Finalizar compra/ }).click();
+  await criarContaAteOCheckout(page, "remover-lg");
+  for (const largura of [992, 1024, 1199]) {
+    await page.setViewportSize({ width: largura, height: 812 });
+    await alturasDoRemover(page);
+    await semRolagemLateral(page);
+  }
+});
+
 /* Nos 2 temas: uma regra só do tema escuro não pode encolher o Remover nem o − e o + (R19 de QA do #56; #57) */
 for (const tema of ["light", "dark"] as const) {
   test.describe(`Remover, − e +, e total do item, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
