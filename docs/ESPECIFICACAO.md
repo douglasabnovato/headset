@@ -1,5 +1,7 @@
 # Especificação · Headset Store
 
+> **Registro histórico, de 27/09/2026.** São os requisitos de partida. O estado de hoje está em [MVP.md](MVP.md).
+
 > Documento de requisitos do e-commerce de headphones. Adapta o teste técnico Full Stack
 > (originalmente Laravel + Vue.js, loja de camisetas) para uma loja de fones de ouvido
 > construída 100% em TypeScript: React + Vite no front e Node.js + Express + Drizzle ORM + SQLite na API.

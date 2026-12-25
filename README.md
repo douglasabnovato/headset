@@ -29,7 +29,7 @@
   - [#4](https://github.com/douglasabnovato/headset/issues/4): publicar no Render pelo Blueprint. Destrava a [#15](https://github.com/douglasabnovato/headset/issues/15), que mede o LCP no site publicado (o local dá 2,07 s).
   - [#20](https://github.com/douglasabnovato/headset/issues/20): criar a conta do GoatCounter.
   - [#19](https://github.com/douglasabnovato/headset/issues/19): revisar a meta da hipótese.
-  - [#35](https://github.com/douglasabnovato/headset/issues/35): os alertas estão ligados, mas há 5 abertos, todos de desenvolvimento. Falta a decisão de risco dele: atualizar o `cross-spawn` e o `minimatch` ou aceitar, já que a produção dá 0.
+  - [#35](https://github.com/douglasabnovato/headset/issues/35): os alertas estão ligados, e em 25/12/2026 há 7 abertos: 6 de desenvolvimento e 1 de produção (`semver`, médio). Falta a decisão de risco dele: atualizar os pacotes ou aceitar.
   - [#18](https://github.com/douglasabnovato/headset/issues/18) e [#28](https://github.com/douglasabnovato/headset/issues/28): parecem cumpridas (a `main` protegida e o ciclo de 07/11 na `main`) e ficam para ele conferir e fechar.
 
 **Onde está a documentação**
