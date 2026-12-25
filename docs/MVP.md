@@ -46,6 +46,7 @@ Pagamento real, banco persistente e estoque real. A lista é uma proposta e pode
 
 ## Histórico
 
+- 25/12/2026 (na branch, ainda fora da `main`): `cross-spawn` 7.1.2, `minimatch` 11.0.10, `semver` 7.8.6 e 6.3.2, `probe-image-size` 7.5.0 e `ws` 8.23.4 no lock. `npm audit --package-lock-only`: 0 em `--omit=dev`; resta o `parse5` 7, só nos testes, que pede versão maior. O critério 9 só muda quando a correção chegar à `main`. README com os ciclos antigos em `HISTORICO.md`.
 - 21/12/2026: 7 alertas abertos do Dependabot sem decisão (1 de produção e 6 de desenvolvimento; 1 crítico). Critério 9: Atende → Parcial. Resumo: 9 → 8 de 12; Finalizado: sim → não.
 - 09/12/2026: auditoria do MVP contra o código, sem mudar nenhuma situação (9 de 12). Os critérios 8 e 11 citam os alvos de toque com 44 px de 08 e 09/12 (#55, #57, #59, #61, #63 e #64, que fecham no merge da sprint na `main`) e o CI da sprint (67 de ponta a ponta). O parágrafo do Finalizado dizia "0 alertas abertos", mas a linha 9 já registra 5 de desenvolvimento: corrigido.
 - 20/11/2026: bloco Produto padronizado, sem mudar critérios.
