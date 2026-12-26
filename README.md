@@ -3,10 +3,10 @@
 <p align="center">E-commerce de headphones fullstack em TypeScript · React + Vite + Bootstrap/LESS · Express + Drizzle ORM + SQLite</p>
 
 <p align="center">
-  <img alt="Vitrine no tema claro, a 1280 px: destaque do Headset Kitty Quartz em oferta, filtros e o começo da grade de 24 headphones" src="./docs/imagens/vitrine-clara.jpg" width="620">
-  <img alt="Vitrine no celular, a 375 px, no tema escuro: o destaque do Headset Kitty Quartz com o botão Adicionar ao carrinho" src="./docs/imagens/vitrine-escura-mobile.jpg" width="200">
+  <img alt="Vitrine no computador, tema claro: o destaque do Headset Kitty Quartz em oferta, os filtros e o começo da grade de 24 produtos" src="./docs/imagens/tela-computador-2026-12-26.png" width="620">
+  <img alt="A vitrine no celular, com o destaque e o botão Adicionar ao carrinho" src="./docs/imagens/tela-celular-2026-12-26.png" width="190">
 </p>
-<p align="center"><sub>Capturas de 06/12/2026, no build local do commit <code>1d8f5d0</code> (sprint de 10/12), com os dados do seed.</sub></p>
+<p align="center"><sub>Capturas de 26/12/2026, da versão deste README rodando no computador, em 1366 px e 375 px, com os dados do seed.</sub></p>
 
 > **Ainda não está no ar.** É uma loja de demonstração: produtos, preços e pedidos são exemplos. Para ver, rode no computador (seção "Como rodar").
 
