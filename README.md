@@ -95,7 +95,7 @@ Variáveis opcionais em `server/.env` (veja `.env.example`). Em produção, `JWT
 | 14 | SQL de vendas | [docs/sql/14-vendas.sql](docs/sql/14-vendas.sql) + `/admin/relatorios` |
 | 15 | SQL de estoque | [docs/sql/15-estoque.sql](docs/sql/15-estoque.sql) |
 
-Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESPECIFICACAO.md](docs/ESPECIFICACAO.md).
+Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESPECIFICACAO.md](docs/ESPECIFICACAO.md). Partes, caminho dos dados e limites: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Decisões técnicas
 
