@@ -100,7 +100,7 @@
 
 ```
 headset/
-├── index.html · vite.config.ts · src/        # Front (React 18 + Vite + TS)
+├── index.html · vite.config.ts · src/        # Front (React 19 + Vite + TS)
 │   ├── api/ context/ hooks/ lib/ components/ pages/ styles/
 ├── server/                                   # API (Express + Drizzle + SQLite)
 │   ├── src/ db/ routes/ middleware/ lib/ transformers/
@@ -110,7 +110,7 @@ headset/
 ```
 
 - **Front**: React Router com rotas lazy; contextos de Auth, Carrinho e Desejos; `fetch` centralizado em `src/api/client.ts` com cookies (`credentials: 'include'`); proxy do Vite para `/api` (mesma origem no desenvolvimento).
-- **API**: `createApp()` separado do `listen` para testes; rotas por recurso; erros centralizados em JSON `{ error, details }`.
+- **API**: `criarApp()` separado do `listen` para testes; rotas por recurso; erros centralizados em JSON `{ error, details }`.
 - **Banco**: SQLite via `better-sqlite3` + Drizzle ORM (tipos inferidos do schema). Trocar para MySQL/Postgres = trocar o driver do Drizzle.
 
 ## 6. Modelo de dados
@@ -131,7 +131,7 @@ Valores monetários em **centavos inteiros** (evita erro de ponto flutuante). Í
 | POST | `/api/auth/register` | público | Cria conta e inicia sessão |
 | POST | `/api/auth/login` | público (limitado) | Inicia sessão |
 | POST | `/api/auth/logout` | público | Encerra sessão |
-| GET | `/api/auth/me` | autenticado | Usuário atual |
+| GET | `/api/auth/me` | público | Usuário atual, ou `null` sem sessão |
 | GET | `/api/products` | público | Lista com `q, type, connection, sort, page` |
 | GET | `/api/products/:slug` | público | Detalhe |
 | POST | `/api/products` | admin | Cria (multipart ou JSON) |
