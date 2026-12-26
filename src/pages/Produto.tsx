@@ -49,7 +49,7 @@ export default function Produto() {
         <p className="text-body-secondary">Cor: {p.color}</p>
         {p.compareAtCents && <p className="preco-de mb-0"><span className="visually-hidden">De </span>{moeda(p.compareAtCents)}</p>}
         <p className="display-6 fw-bold mb-1"><span className="visually-hidden">Por </span>{moeda(p.priceCents)}</p>
-        <p className="small text-body-secondary">ou 10x de {moeda(Math.round(p.priceCents / 10))} sem juros {p.priceCents >= 29900 && <span className="badge badge-frete ms-1">Frete grátis</span>}</p>
+        <p className="small text-body-secondary">No cartão, com pagamento simulado {p.priceCents >= 29900 && <span className="badge badge-frete ms-1">Frete grátis</span>}</p>
         <p>{p.description}</p>
         <p className="estoque">
           <span className={`estoque__bola ${p.stock <= 0 ? "estoque__bola--zero" : ""}`} aria-hidden="true" />

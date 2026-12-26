@@ -26,13 +26,16 @@ const DO_SERVIDOR: Record<string, keyof DadosCheckout> = {
   "address.district": "bairro", "address.city": "cidade", "address.state": "uf", "payment.cardNumber": "cartao", "payment.holder": "titular", "payment.expiry": "validade", "payment.cvv": "cvv",
 };
 
+/* Rascunho guardado só na memória da aba quando a sessão termina no meio do checkout. Nunca leva o cartão. */
+let rascunho: { dono: string; dados: DadosCheckout } | null = null;
+
 /* Página de finalização de compra. */
 export default function Checkout() {
   const { user } = useAuth();
   const { itens, esvaziar } = useCart();
-  const { cotacao, carregando: cotando } = useCotacao();
+  const { cotacao, carregando: cotando, erro: erroCotacao, recotar } = useCotacao();
   const avisar = useToast();
-  const [dados, setDados] = useState<DadosCheckout>({ nome: user?.name ?? "", email: user?.email ?? "", telefone: "", cep: "", rua: "", numero: "", bairro: "", cidade: "", uf: "", cartao: "", titular: "", validade: "", cvv: "" });
+  const [dados, setDados] = useState<DadosCheckout>(() => (rascunho && rascunho.dono === user?.email ? rascunho.dados : { nome: user?.name ?? "", email: user?.email ?? "", telefone: "", cep: "", rua: "", numero: "", bairro: "", cidade: "", uf: "", cartao: "", titular: "", validade: "", cvv: "" }));
   const [erros, setErros] = useState<Erros>({});
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [avisoCep, setAvisoCep] = useState("");
@@ -44,6 +47,7 @@ export default function Checkout() {
 
   useEffect(() => {
     document.title = "Finalizar compra · Headset Store";
+    rascunho = null;
   }, []);
 
   /* Atualiza um campo aplicando a máscara e limpando o erro dele. */
@@ -61,6 +65,9 @@ export default function Checkout() {
     setErros((x) => ({ ...x, [campo]: e }));
   };
 
+  /* Leva o foco a um campo depois da próxima pintura: durante a busca do CEP, o endereço está desabilitado e não recebe foco. */
+  const focar = (campo: keyof DadosCheckout) => setTimeout(() => form.current?.querySelector<HTMLInputElement>(`[name="${campo}"]`)?.focus(), 0);
+
   /* Busca o endereço do CEP com cep-promise e preenche os campos. */
   const buscarCep = async (valor: string) => {
     const d = soDigitos(valor);
@@ -73,13 +80,16 @@ export default function Checkout() {
       setDados((x) => ({ ...x, rua: r.street || x.rua, bairro: r.neighborhood || x.bairro, cidade: r.city, uf: r.state }));
       setErros((x) => ({ ...x, cep: undefined, rua: undefined, bairro: undefined, cidade: undefined, uf: undefined }));
       setAvisoCep(`Endereço encontrado: ${r.city}/${r.state}.`);
-      form.current?.querySelector<HTMLInputElement>('[name="numero"]')?.focus();
+      focar("numero");
     } catch (e: unknown) {
       const falhas = ((e as { errors?: { message?: string }[] })?.errors ?? []).map((x) => x.message ?? "").join(" ").toLowerCase();
       const naoExiste = /encontrad|inexistente|not found/.test(falhas);
       setErros((x) => ({ ...x, cep: naoExiste ? "CEP não encontrado. Confira os números ou preencha o endereço." : undefined }));
-      if (!naoExiste) setAvisoCep("Serviço de CEP indisponível agora. Preencha o endereço manualmente.");
-      form.current?.querySelector<HTMLInputElement>('[name="rua"]')?.focus();
+      if (!naoExiste) {
+        ultimoCep.current = ""; // o serviço falhou: digitar o mesmo CEP busca de novo
+        setAvisoCep("Serviço de CEP indisponível agora. Preencha o endereço manualmente.");
+      }
+      focar("rua");
     } finally {
       setBuscandoCep(false);
     }
@@ -123,6 +133,7 @@ export default function Checkout() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.status === 401 && user) rascunho = { dono: user.email, dados: { ...dados, cartao: "", titular: "", validade: "", cvv: "" } };
         const campos = err.campos();
         const mapeados: Erros = {};
         Object.entries(campos).forEach(([k, v]) => { if (DO_SERVIDOR[k]) mapeados[DO_SERVIDOR[k]] = v; });
@@ -141,7 +152,7 @@ export default function Checkout() {
         <div className="card-body text-center py-5">
           <span className="sucesso-pedido__marca" aria-hidden="true">✓</span>
           <h1 id="sucesso-titulo" className="h3" tabIndex={-1} ref={(h) => h?.focus()}>Pedido #{concluido.id} confirmado!</h1>
-          <p>Enviamos a confirmação para <strong>{concluido.email}</strong>. Total pago: <strong>{moeda(concluido.totalCents)}</strong> no cartão final {concluido.cardLast4}.</p>
+          <p>Total: <strong>{moeda(concluido.totalCents)}</strong> no cartão final {concluido.cardLast4}. Esta é uma compra de demonstração: nada foi cobrado e nenhum e-mail foi enviado.</p>
           <div className="d-flex gap-2 justify-content-center flex-wrap">
             <Link className="btn btn-primary" to={`/pedidos/${concluido.id}`}>Ver detalhes do pedido</Link>
             <Link className="btn btn-outline-primary" to="/">Continuar comprando</Link>
@@ -159,6 +170,8 @@ export default function Checkout() {
     <div className="row g-4">
       <div className="col-lg-7">
         <h1 className="h3 mb-3">Finalizar compra</h1>
+        <div className="alert alert-info py-2">Loja de demonstração: não use dados pessoais reais. O pagamento é simulado e nada será entregue.</div>
+        {erroCotacao && <div className="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between" role="alert"><span>{erroCotacao}</span><button type="button" className="btn btn-outline-secondary" disabled={cotando} onClick={recotar}>Tentar de novo</button></div>}
         {erroGeral && <div className="alert alert-danger" role="alert">{erroGeral}</div>}
         <form ref={form} onSubmit={finalizar} noValidate aria-describedby="obrigatorios">
           <p id="obrigatorios" className="small text-body-secondary">Todos os campos são obrigatórios.</p>
@@ -167,7 +180,7 @@ export default function Checkout() {
             <div className="row g-3">
               <Campo className="col-12" nome="nome" rotulo="Nome completo" autoComplete="name" value={dados.nome} onChange={mudar("nome")} onBlur={aoSair("nome")} erro={erros.nome} />
               <Campo className="col-md-7" nome="email" rotulo="E-mail" type="email" autoComplete="email" value={dados.email} onChange={mudar("email")} onBlur={aoSair("email")} erro={erros.email} />
-              <Campo className="col-md-5" nome="telefone" rotulo="Telefone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(32) 98836-7667" value={dados.telefone} onChange={mudar("telefone", mascaras.telefone)} onBlur={aoSair("telefone")} erro={erros.telefone} />
+              <Campo className="col-md-5" nome="telefone" rotulo="Telefone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(32) 90000-0000" value={dados.telefone} onChange={mudar("telefone", mascaras.telefone)} onBlur={aoSair("telefone")} erro={erros.telefone} />
             </div>
           </div></fieldset>
 
@@ -194,7 +207,7 @@ export default function Checkout() {
             </div>
           </div></fieldset>
 
-          <button type="submit" className="btn btn-game btn-lg w-100" disabled={enviando || cotando}>
+          <button type="submit" className="btn btn-game btn-lg w-100" disabled={enviando || cotando || !cotacao}>
             {enviando ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Processando pagamento…</> : `Fechar pedido${cotacao ? ` · ${moeda(cotacao.totalCents)}` : ""}`}
           </button>
           <p className="visually-hidden" role="status">{enviando ? "Processando pagamento" : ""}</p>

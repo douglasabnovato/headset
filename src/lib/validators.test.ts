@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { bandeira, cartaoValido, cepOk, mascaras, telefoneOk, validadeOk, validarCheckout, type DadosCheckout } from "./validators";
 
-const valido: DadosCheckout = { nome: "Maria Souza", email: "maria@exemplo.com", telefone: "(32) 98836-7667", cep: "36010-000", rua: "Rua Halfeld", numero: "100", bairro: "Centro", cidade: "Juiz de Fora", uf: "MG", cartao: "4111 1111 1111 1111", titular: "MARIA SOUZA", validade: "12/30", cvv: "123" };
+const valido: DadosCheckout = { nome: "Maria Souza", email: "maria@exemplo.com", telefone: "(32) 90000-0000", cep: "36010-000", rua: "Rua Halfeld", numero: "100", bairro: "Centro", cidade: "Juiz de Fora", uf: "MG", cartao: "4111 1111 1111 1111", titular: "MARIA SOUZA", validade: "12/30", cvv: "123" };
 
 describe("validações do checkout", () => {
   it("cartão pelo algoritmo de Luhn", () => {
@@ -20,10 +20,10 @@ describe("validações do checkout", () => {
     expect(validadeOk("13/30", hoje)).toBe(false);
   });
   it("telefone, CEP e máscaras", () => {
-    expect(telefoneOk("32988367667")).toBe(true);
-    expect(telefoneOk("3298836")).toBe(false);
+    expect(telefoneOk("32900000000")).toBe(true);
+    expect(telefoneOk("3290000")).toBe(false);
     expect(cepOk("36010-000")).toBe(true);
-    expect(mascaras.telefone("32988367667")).toBe("(32) 98836-7667");
+    expect(mascaras.telefone("32900000000")).toBe("(32) 90000-0000");
     expect(mascaras.cep("36010000")).toBe("36010-000");
     expect(mascaras.cartao("4111111111111111")).toBe("4111 1111 1111 1111");
     expect(mascaras.validade("1230")).toBe("12/30");

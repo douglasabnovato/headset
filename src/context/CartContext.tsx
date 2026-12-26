@@ -21,6 +21,7 @@ type CartCtx = {
   desejos: Retrato[];
   alternarDesejo: (p: Retrato) => boolean;
   ehDesejo: (id: number) => boolean;
+  atualizarDesejos: (novos: Pick<Retrato, "id" | "priceCents" | "stock">[]) => void;
 };
 const Ctx = createContext<CartCtx>(null as unknown as CartCtx);
 
@@ -71,10 +72,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     },
     [setDesejos]
   );
+  /* Troca o preço e o estoque guardados pelos que a API devolveu */
+  const atualizarDesejos = useCallback(
+    (novos: Pick<Retrato, "id" | "priceCents" | "stock">[]) => setDesejos((a) => a.map((d) => ({ ...d, ...novos.find((n) => n.id === d.id) }))),
+    [setDesejos]
+  );
   const ehDesejo = useCallback((id: number) => desejos.some((d) => d.id === id), [desejos]);
   const quantidadeTotal = useMemo(() => itens.reduce((s, i) => s + i.quantidade, 0), [itens]);
 
-  return <Ctx.Provider value={{ itens, quantidadeTotal, adicionar, alterar, remover, esvaziar, substituir, desejos, alternarDesejo, ehDesejo }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ itens, quantidadeTotal, adicionar, alterar, remover, esvaziar, substituir, desejos, alternarDesejo, ehDesejo, atualizarDesejos }}>{children}</Ctx.Provider>;
 }
 
 /* Hook de acesso ao carrinho. */

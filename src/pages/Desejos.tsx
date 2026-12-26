@@ -1,8 +1,10 @@
 /*
- * Desejos · Lista de desejos com "Mover para o carrinho" e remoção.
+ * Desejos · Lista de desejos com "Mover para o carrinho" e remoção. Ao abrir,
+ * confere na API o preço e o estoque do que ficou guardado no navegador.
  */
 import { Link } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { api, type Cotacao } from "../api/client";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { moeda } from "../lib/format";
@@ -10,19 +12,39 @@ import { Vazio } from "../components/ui";
 
 /* Página da lista de desejos. */
 export default function Desejos() {
-  const { desejos, alternarDesejo, adicionar } = useCart();
+  const { desejos, alternarDesejo, adicionar, atualizarDesejos } = useCart();
   const avisar = useToast();
+  const [desatualizado, setDesatualizado] = useState(false);
+  const chave = desejos.map((d) => d.id).join(",");
 
   useEffect(() => {
     document.title = "Lista de desejos · Headset Store";
   }, []);
+
+  /* A cotação aceita até 50 itens por vez */
+  useEffect(() => {
+    if (!chave) return;
+    let ativo = true;
+    const ids = chave.split(",").map(Number).slice(0, 50);
+    api<Cotacao>("/cart/quote", { method: "POST", json: { items: ids.map((productId) => ({ productId, quantity: 1 })) } })
+      .then((c) => {
+        if (!ativo) return;
+        setDesatualizado(false);
+        atualizarDesejos(c.linhas.flatMap((l) => (l.product ? [{ id: l.productId, priceCents: l.product.priceCents, stock: l.product.active ? l.product.stock : 0 }] : [])));
+      })
+      .catch(() => ativo && setDesatualizado(true));
+    return () => {
+      ativo = false;
+    };
+  }, [chave, atualizarDesejos]);
 
   if (!desejos.length) return <Vazio titulo="Sua lista de desejos está vazia" texto="Toque no coração de um produto para guardá-lo aqui." acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
 
   return (
     <section aria-labelledby="desejos-titulo">
       <h1 id="desejos-titulo" className="h3 mb-3">Lista de desejos</h1>
-      <div className="card"><ul className="list-unstyled card-body lista-carrinho mb-0">
+      <p className="small text-body-secondary" role="status">{desatualizado ? "Não foi possível conferir os preços agora. Os valores são os da última visita." : ""}</p>
+      <div className="card"><ul className="list-unstyled card-body lista-carrinho lista-desejos mb-0">
         {desejos.map((p) => (
           <li key={p.id} className="lista-carrinho__item">
             <img src={p.imageUrl} alt="" width={72} height={72} loading="lazy" />
@@ -31,7 +53,7 @@ export default function Desejos() {
               <div className="small text-body-secondary">{p.color} · {moeda(p.priceCents)}</div>
             </div>
             <div className="d-flex flex-wrap gap-2 justify-content-end">
-              <button type="button" className="btn btn-primary btn-sm" disabled={p.stock <= 0} onClick={() => { const q = adicionar(p); alternarDesejo(p); avisar(q ? `${p.name} movido para o carrinho.` : "Sem estoque no momento.", q ? "sucesso" : "erro"); }}>
+              <button type="button" className="btn btn-primary btn-sm" disabled={p.stock <= 0} onClick={() => { const q = adicionar(p); if (q) alternarDesejo(p); avisar(q ? `${p.name} movido para o carrinho.` : "Sem estoque no momento.", q ? "sucesso" : "erro"); }}>
                 {p.stock <= 0 ? "Esgotado" : "Mover para o carrinho"}
               </button>
               <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => { alternarDesejo(p); avisar("Removido da lista de desejos.", "info"); }} aria-label={`Remover ${p.name} da lista de desejos`}>Remover</button>

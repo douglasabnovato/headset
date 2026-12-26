@@ -3,12 +3,14 @@
  * CRUD de produtos, cotação, pedido transacional com estoque, histórico,
  * relatórios, cache e fila.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { criarApp } from "../src/app.js";
 import { criarDb, type DB } from "../src/db/client.js";
 import { popular } from "../src/db/seed.js";
-import { products, orders } from "../src/db/schema.js";
+import { products, orders, users } from "../src/db/schema.js";
+import { config } from "../src/config.js";
+import { lerReais } from "../src/lib/money.js";
 import { eq, count } from "drizzle-orm";
 
 let ctx: ReturnType<typeof criarApp>;
@@ -26,7 +28,7 @@ async function logar(email: string, senha: string) {
 function pedido(items: { productId: number; quantity: number }[]) {
   return {
     items,
-    customer: { name: "Maria Souza", email: "maria@exemplo.com", phone: "(32) 98836-7667" },
+    customer: { name: "Maria Souza", email: "maria@exemplo.com", phone: "(32) 90000-0000" },
     address: { cep: "36010-000", street: "Rua Halfeld", number: "100", district: "Centro", city: "Juiz de Fora", state: "MG" },
     payment: { cardNumber: CARTAO, holder: "MARIA SOUZA", expiry: "12/30", cvv: "123" },
   };
@@ -60,7 +62,37 @@ describe("autenticação", () => {
   });
 });
 
+describe("sessão depois de o banco reiniciar", () => {
+  it("descarta o cookie quando a conta não existe mais ou o número passou a ser de outra pessoa", async () => {
+    const agente = request.agent(ctx.app);
+    const conta = await agente.post("/api/auth/register").send({ name: "Ana Lima", email: "ana@exemplo.com", password: "senha1234" });
+    const id = conta.body.user.id;
+    expect((await agente.get("/api/orders")).status).toBe(200);
+    ctx.db.update(users).set({ name: "Outra Pessoa", email: "outra@exemplo.com" }).where(eq(users.id, id)).run();
+    expect((await agente.get("/api/auth/me")).body.user).toBeNull();
+    expect((await agente.get("/api/orders")).status).toBe(401);
+    ctx.db.delete(users).where(eq(users.id, id)).run();
+    expect((await agente.get("/api/auth/me")).body.user).toBeNull();
+  });
+});
+
 describe("produtos", () => {
+  it("lê o preço com vírgula, com ponto decimal e com ponto de milhar", () => {
+    expect(["199,90", "199.90", "1.299,00", "1.299", "249"].map(lerReais)).toEqual([199.9, 199.9, 1299, 1299, 249]);
+    expect(lerReais("abc")).toBeNaN();
+  });
+
+  it("busca por tipo e sem depender de acento", async () => {
+    const buscar = async (q: string) => (await request(ctx.app).get("/api/products").query({ q })).body;
+    const porTipo = await buscar("on-ear");
+    expect(porTipo.total).toBeGreaterThan(0);
+    expect(porTipo.items.every((p: any) => p.type === "on-ear" || /on.ear/i.test(p.description))).toBe(true);
+    expect((await buscar("lilas")).total).toBeGreaterThan(0);
+    expect((await buscar("lilas")).total).toBe((await buscar("Lilás")).total);
+    expect((await buscar("%")).total).toBe(0);
+    expect((await buscar("palavra-que-nao-existe")).total).toBe(0);
+  });
+
   it("lista com filtros, paginação e cache", async () => {
     const r = await request(ctx.app).get("/api/products?type=in-ear");
     expect(r.status).toBe(200);
@@ -100,6 +132,34 @@ describe("produtos", () => {
   });
 });
 
+describe("demonstração pública", () => {
+  afterEach(() => {
+    config.demo = false;
+  });
+
+  it("não guarda o endereço, o e-mail nem o telefone de quem compra", async () => {
+    config.demo = true;
+    const p = ctx.db.select().from(products).where(eq(products.slug, "aura-studio-grafite")).get()!;
+    ctx.db.update(products).set({ stock: 3 }).where(eq(products.id, p.id)).run();
+    const cliente = await logar("cliente@headset.dev", "Cliente@123");
+    const r = await cliente.post("/api/orders").send(pedido([{ productId: p.id, quantity: 1 }]));
+    expect(r.status).toBe(201);
+    expect(r.body.order).toMatchObject({ customerName: "Maria", city: "Juiz de Fora", state: "MG", cep: "36010000" });
+    const gravado = JSON.stringify(ctx.db.select().from(orders).where(eq(orders.id, r.body.order.id)).get());
+    for (const dado of ["Souza", "maria@exemplo.com", "32900000000", "Halfeld"]) expect(gravado).not.toContain(dado);
+    const admin = await logar("admin@headset.dev", "Admin@123");
+    const clientes = await admin.get("/api/reports/top-customers");
+    expect(clientes.body.rows.every((c: any) => !c.name.includes(" ") && c.email === "oculto@demonstracao.invalid")).toBe(true);
+  });
+});
+
+describe("corpo inválido", () => {
+  it("responde 400 a um JSON malformado", async () => {
+    const r = await request(ctx.app).post("/api/auth/login").set("Content-Type", "application/json").send('{"email":');
+    expect(r.status).toBe(400);
+  });
+});
+
 describe("pedidos", () => {
   it("cota o carrinho com o preço do servidor", async () => {
     const p = ctx.db.select().from(products).where(eq(products.slug, "aura-studio-grafite")).get()!;
@@ -119,6 +179,8 @@ describe("pedidos", () => {
     expect(ok.status).toBe(201);
     expect(ok.body.order.cardLast4).toBe("1111");
     expect(ok.body.order.items[0].unitPriceCents).toBe(p.priceCents);
+    /* "Comprar de novo" precisa da cor e do estoque de agora */
+    expect(ok.body.order.items[0].product).toMatchObject({ color: p.color, stock: 1 });
     expect(ctx.db.select().from(products).where(eq(products.id, p.id)).get()!.stock).toBe(1);
     await ctx.fila.drenar();
     expect(ctx.fila.processadas).toContain("email-confirmacao");

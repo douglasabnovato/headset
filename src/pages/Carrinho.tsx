@@ -11,7 +11,7 @@ import { Vazio } from "../components/ui";
 /* Página do carrinho. */
 export default function Carrinho() {
   const { itens, esvaziar } = useCart();
-  const { cotacao, carregando, erro } = useCotacao();
+  const { cotacao, carregando, erro, recotar } = useCotacao();
   const navegar = useNavigate();
   const bloqueado = !cotacao || carregando || cotacao.linhas.some((l) => l.problema);
 
@@ -28,7 +28,7 @@ export default function Carrinho() {
           <h1 id="carrinho-titulo" className="h3 mb-0">Carrinho</h1>
           <button type="button" className="btn btn-link text-danger" onClick={esvaziar}>Esvaziar carrinho</button>
         </div>
-        {erro && <div className="alert alert-warning" role="alert">{erro}</div>}
+        {erro && <div className="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between" role="alert"><span>{erro}</span><button type="button" className="btn btn-outline-secondary" disabled={carregando} onClick={recotar}>Tentar de novo</button></div>}
         <div className="card"><div className="card-body"><CartList cotacao={cotacao} /></div></div>
       </section>
       <aside className="col-lg-4" aria-labelledby="resumo-titulo">

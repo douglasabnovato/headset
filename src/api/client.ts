@@ -23,7 +23,7 @@ export type Produto = {
 
 export type Pagina<T> = { items: T[]; total: number; page: number; perPage: number; pages: number };
 export type Usuario = { id: number; name: string; email: string; role: "customer" | "admin" };
-export type ItemPedido = { id: number; productId: number; name: string; quantity: number; unitPriceCents: number; totalCents: number; product: { slug: string; imageUrl: string; active: boolean } | null };
+export type ItemPedido = { id: number; productId: number; name: string; quantity: number; unitPriceCents: number; totalCents: number; product: { slug: string; imageUrl: string; active: boolean; color: string; stock: number } | null };
 export type Pedido = {
   id: number;
   userId: number;
@@ -67,6 +67,9 @@ export class ApiError extends Error {
   }
 }
 
+/* Avisa o AuthContext de que a API não reconhece mais a sessão */
+export const SESSAO_VENCIDA = "headset:sessao-vencida";
+
 /* Faz a requisição e devolve o JSON (ou lança ApiError). */
 export async function api<T>(caminho: string, opcoes: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...resto } = opcoes;
@@ -83,6 +86,7 @@ export async function api<T>(caminho: string, opcoes: RequestInit & { json?: unk
   }
   if (resp.status === 204) return undefined as T;
   const dados = await resp.json().catch(() => ({}));
+  if (resp.status === 401 && caminho !== "/auth/login") window.dispatchEvent(new Event(SESSAO_VENCIDA));
   if (!resp.ok) throw new ApiError(resp.status, dados.error ?? "Erro inesperado.", dados.details ?? []);
   return dados as T;
 }

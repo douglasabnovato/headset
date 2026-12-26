@@ -18,6 +18,7 @@
   --bs-border-radius-lg: @raio-lg;
   --bs-focus-ring-color: fade(@marca, 35%);
   --hs-card: #fff;
+  --hs-foco: @marca-escura;
   --hs-sombra: 0 18px 30px -12px rgba(92, 20, 110, 0.18);
   --hs-destaque: linear-gradient(135deg, #fff 0%, #f7e8fc 100%);
 }
@@ -30,6 +31,7 @@
   --bs-link-hover-color: lighten(@marca-dark-link, 10%);
   --bs-body-bg: @fundo-escuro;
   --hs-card: #1d1b24;
+  --hs-foco: @foco;
   --hs-sombra: 0 18px 30px -12px rgba(0, 0, 0, 0.6);
   --hs-destaque: linear-gradient(135deg, #1d1b24 0%, #2a1f33 100%);
 }
@@ -74,8 +76,11 @@ body {
   background-color: @marca;
   border-color: @marca;
 }
-:focus-visible {
-  outline: 3px solid @foco;
+/* O Bootstrap tira o outline de .btn no foco: a segunda regra, mais forte, devolve o mesmo contorno aos botões.
+   No claro, a cor é a marca escura: o amarelo sobre branco dava 1,8:1, e o mínimo é 3:1 */
+:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid var(--hs-foco);
   outline-offset: 2px;
 }
 
@@ -86,7 +91,10 @@ body {
   color: #fff;
   font-weight: 700;
   letter-spacing: 0.02em;
-  background: var(--bs-primary);
+  /* Sem estas variáveis, o .btn do Bootstrap deixa o fundo transparente no hover e no desabilitado */
+  .botao-cor(@marca, @marca-escura);
+  --bs-btn-disabled-color: #fff;
+  background-color: var(--bs-btn-bg);
   border: 0;
   border-radius: @raio-lg;
   padding: 0.85rem 1.6rem;
@@ -94,12 +102,14 @@ body {
   transform: translateY(0);
   transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.2s;
   &:hover { color: #fff; filter: brightness(1.06); }
+  /* No foco, o Bootstrap troca a sombra: aqui ela é a profundidade do botão, e fica */
+  &:focus-visible { box-shadow: 0 var(--profundidade) 0 darken(@marca, 18%); }
   &:active:not(:disabled) {
     transform: translateY(var(--profundidade));
     box-shadow: 0 0 0 darken(@marca, 18%), 0 4px 8px -4px fade(@marca, 50%);
   }
   &:disabled { color: #fff; filter: grayscale(0.6); opacity: 0.65; box-shadow: none; }
-  [data-bs-theme="dark"] & { box-shadow: 0 var(--profundidade) 0 darken(@marca-dark, 22%); }
+  [data-bs-theme="dark"] & { .botao-cor(@marca-dark, darken(@marca-dark, 8%)); box-shadow: 0 var(--profundidade) 0 darken(@marca-dark, 22%); }
 }
 
 // Layout
@@ -228,6 +238,9 @@ body {
   }
 }
 
+/* O cabeçalho fixo não cobre o título ao trocar de página do catálogo */
+#catalogo-titulo { scroll-margin-top: 90px; }
+
 // Produto
 .produto__imagem {
   background: var(--hs-destaque);
@@ -270,6 +283,8 @@ body {
 .paginacao-vitrine .page-link { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 /* "Adicionar à lista de desejos" com 44 px de altura, o alvo de toque da casa (#59; antes, 38 px) */
 .produto__desejo { min-height: 44px; display: inline-flex; align-items: center; }
+/* Alvo de toque de 44 px também em Desejos, "Comprar de novo" e na tabela do admin */
+.lista-desejos .btn, .comprar-de-novo, .tabela-admin .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .resumo {
   div { display: flex; justify-content: space-between; margin-bottom: 0.4rem; }
   dt { font-weight: 400; }

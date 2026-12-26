@@ -5,7 +5,7 @@
  */
 import type { OrderItem, Product } from "../db/schema.js";
 
-export type ItemComProduto = OrderItem & { product: Pick<Product, "slug" | "imageUrl" | "active" | "type"> | null };
+export type ItemComProduto = OrderItem & { product: Pick<Product, "slug" | "imageUrl" | "active" | "type" | "color" | "stock"> | null };
 
 /* Converte o item para o formato público da API. */
 export function transformarItem(item: ItemComProduto) {
@@ -17,7 +17,7 @@ export function transformarItem(item: ItemComProduto) {
     unitPriceCents: item.unitPriceCents,
     totalCents: item.totalCents,
     product: item.product
-      ? { slug: item.product.slug, imageUrl: item.product.imageUrl, active: item.product.active, type: item.product.type }
+      ? { slug: item.product.slug, imageUrl: item.product.imageUrl, active: item.product.active, type: item.product.type, color: item.product.color, stock: item.product.stock }
       : null,
   };
 }

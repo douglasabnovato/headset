@@ -25,7 +25,8 @@ Colocar no ar, sem custo, uma aplicação fullstack (React + Express + SQLite) q
 | `trust proxy` em produção | `server/src/app.ts` | Sem isso, o limite de login contaria todos os visitantes como um só IP |
 | `DEMO=1` desliga upload e aceita só imagens do catálogo | `server/src/config.ts`, `server/src/routes/products.ts` | A senha do admin é pública no README |
 | `server/.env` passa a ser lido; `DATABASE_URL=` vazio usa o padrão | `server/src/config.ts` | Antes o `.env` era ignorado e o valor vazio criava um banco temporário |
-| Aviso "não informe dados reais" no rodapé | `src/components/Footer.tsx` | O checkout pede nome, telefone e endereço (LGPD) |
+| Aviso "não informe dados reais" no rodapé e no checkout | `src/components/Footer.tsx`, `src/pages/Checkout.tsx` | O checkout pede nome, telefone e endereço (LGPD) |
+| `DEMO=1` troca o endereço, o e-mail e o telefone do pedido antes de gravar | `server/src/lib/privacidade.ts` | As senhas de exemplo são públicas: quem entra com elas vê os pedidos |
 | Script `start:prod` e `engines` | `package.json` | Comando de início no Render |
 | CI (tipos, testes, build) | `.github/workflows/ci.yml` | Garantia a cada push |
 | Blueprint do Render | `render.yaml` | Infraestrutura como código |
@@ -42,8 +43,8 @@ Colocar no ar, sem custo, uma aplicação fullstack (React + Express + SQLite) q
 
 1. `git clone https://github.com/douglasabnovato/headset.git && cd headset`
 2. `npm ci`
-3. `npm run lint && npm run typecheck && npm test && npm run build` (esperado em 16/11/2026: 17 testes do front e 13 da API passando)
-4. `npx playwright install chromium && npm run test:e2e` (esperado: 15 testes passando). Se as portas 3333 ou 4173 estiverem ocupadas: `E2E_API_PORT=3473 E2E_WEB_PORT=4473 npm run test:e2e`.
+3. `npm run lint && npm run typecheck && npm test && npm run build` (todos devem passar; em 09/12/2026 eram 21 do front e 13 da API no CI)
+4. `npx playwright install chromium && npm run test:e2e` (todos devem passar; em 09/12/2026 eram 67 no CI). Se as portas 3333 ou 4173 estiverem ocupadas: `E2E_API_PORT=3473 E2E_WEB_PORT=4473 npm run test:e2e`.
 
 ### Etapa 2 · Subir para o GitHub
 
@@ -83,6 +84,6 @@ Colocar no ar, sem custo, uma aplicação fullstack (React + Express + SQLite) q
 |---|---|
 | Criar o serviço pelo Blueprint e conferir a demo | #4 |
 | Criar a conta do GoatCounter `douglasabnovato` | #20 |
-| Ligar os alertas do Dependabot | #35 |
+| Decidir sobre os alertas abertos do Dependabot (já ligados) | #35 |
 
 Nenhum valor secreto é digitado: o `JWT_SECRET` é gerado pelo Render (`generateValue: true`), e o banco é o SQLite dentro do serviço.

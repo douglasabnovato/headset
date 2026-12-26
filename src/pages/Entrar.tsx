@@ -12,7 +12,7 @@ import { emailOk } from "../lib/validators";
 
 /* Página de login/cadastro. */
 export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastro" }) {
-  const { entrar, cadastrar, user } = useAuth();
+  const { entrar, cadastrar, user, vencida } = useAuth();
   const avisar = useToast();
   const navegar = useNavigate();
   const [params] = useSearchParams();
@@ -64,7 +64,12 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
       <div className="card-body p-4">
         <h1 id="auth-titulo" className="h3 mb-1">{cadastro ? "Criar conta" : "Entrar"}</h1>
         <p className="text-body-secondary">{cadastro ? "Leva menos de um minuto." : "Acesse seus pedidos e finalize compras."}</p>
-        {voltar === "/checkout" && <div className="alert alert-info py-2">Entre para finalizar sua compra. Seu carrinho está salvo.</div>}
+        {vencida && (
+          <div className="alert alert-warning py-2" role="status">
+            Sua sessão terminou. Entre de novo para continuar.{voltar === "/checkout" && " O carrinho e o endereço continuam nesta aba; o cartão, por segurança, não."}
+          </div>
+        )}
+        {voltar === "/checkout" && !vencida && <div className="alert alert-info py-2">Entre para finalizar sua compra. Seu carrinho está salvo.</div>}
         {geral && <div className="alert alert-danger py-2" role="alert">{geral}</div>}
         <form onSubmit={enviar} noValidate className="d-grid gap-3">
           {cadastro && <Campo nome="name" rotulo="Nome completo" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} erro={erros.name} />}

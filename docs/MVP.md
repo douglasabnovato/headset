@@ -17,7 +17,7 @@ O critério 9 voltou a "Parcial" em 21/12/2026, por alertas do Dependabot sem de
 - **Hipótese:** acreditamos que quem avalia o portfólio completa uma compra de demonstração em até 5 minutos pelo link publicado. Saberemos quando, nas 4 primeiras semanas com o site no ar, o GoatCounter mostrar pelo menos 1 `compra-concluida` para cada 5 visitas à vitrine, e uma sessão observada terminar a compra em até 5 minutos.
 - **Métrica:** eventos `compra-concluida` por visitas à vitrine, medido por GoatCounter, e tempo da compra numa sessão observada — meta: 1 para cada 5 visitas nas 4 primeiras semanas no ar, e compra em até 5 minutos. Meta decidida pelo coordenador em 10/11/2026 (D1) e proporção escrita em 16/11/2026, ambas revisáveis pelo responsável (#19). Depende da publicação (#4) e da conta (#20).
 
-## Critérios em 18/11/2026 (ciclo de 18/11/2026: `feature/2026-11-18` → `developer/sprint-2026-11-19`)
+## Critérios (revisão de 09/12/2026; ciclo de 18/11/2026: `feature/2026-11-18` → `developer/sprint-2026-11-19`)
 
 | # | Critério | Situação | Evidência (comando, data, resultado) ou o que falta | Issue |
 |---|---|---|---|---|
