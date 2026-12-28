@@ -1,5 +1,7 @@
 # Especificação · Headset Store
 
+> **Registro histórico, de 27/09/2026.** São os requisitos de partida. O estado de hoje está em [MVP.md](MVP.md).
+
 > Documento de requisitos do e-commerce de headphones. Adapta o teste técnico Full Stack
 > (originalmente Laravel + Vue.js, loja de camisetas) para uma loja de fones de ouvido
 > construída 100% em TypeScript: React + Vite no front e Node.js + Express + Drizzle ORM + SQLite na API.
@@ -42,7 +44,7 @@
 - Critério de aceite: filtros refletem na URL (link compartilhável) e o total de resultados é anunciado para leitores de tela.
 
 ### RF02 · Página do produto
-- Galeria, descrição, preço de/por, estoque ("Últimas unidades" abaixo de 5, "Esgotado" em 0).
+- Imagem, descrição, preço de/por, estoque ("Últimas unidades" abaixo de 5, "Esgotado" em 0).
 - Seletor de quantidade limitado ao estoque; botões "Adicionar ao carrinho" e "Lista de desejos".
 - Produto inexistente ou inativo → página 404 amigável.
 
@@ -98,7 +100,7 @@
 
 ```
 headset/
-├── index.html · vite.config.ts · src/        # Front (React 18 + Vite + TS)
+├── index.html · vite.config.ts · src/        # Front (React 19 + Vite + TS)
 │   ├── api/ context/ hooks/ lib/ components/ pages/ styles/
 ├── server/                                   # API (Express + Drizzle + SQLite)
 │   ├── src/ db/ routes/ middleware/ lib/ transformers/
@@ -108,7 +110,7 @@ headset/
 ```
 
 - **Front**: React Router com rotas lazy; contextos de Auth, Carrinho e Desejos; `fetch` centralizado em `src/api/client.ts` com cookies (`credentials: 'include'`); proxy do Vite para `/api` (mesma origem no desenvolvimento).
-- **API**: `createApp()` separado do `listen` para testes; rotas por recurso; erros centralizados em JSON `{ error, details }`.
+- **API**: `criarApp()` separado do `listen` para testes; rotas por recurso; erros centralizados em JSON `{ error, details }`.
 - **Banco**: SQLite via `better-sqlite3` + Drizzle ORM (tipos inferidos do schema). Trocar para MySQL/Postgres = trocar o driver do Drizzle.
 
 ## 6. Modelo de dados
@@ -129,7 +131,7 @@ Valores monetários em **centavos inteiros** (evita erro de ponto flutuante). Í
 | POST | `/api/auth/register` | público | Cria conta e inicia sessão |
 | POST | `/api/auth/login` | público (limitado) | Inicia sessão |
 | POST | `/api/auth/logout` | público | Encerra sessão |
-| GET | `/api/auth/me` | autenticado | Usuário atual |
+| GET | `/api/auth/me` | público | Usuário atual, ou `null` sem sessão |
 | GET | `/api/products` | público | Lista com `q, type, connection, sort, page` |
 | GET | `/api/products/:slug` | público | Detalhe |
 | POST | `/api/products` | admin | Cria (multipart ou JSON) |

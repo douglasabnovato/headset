@@ -102,7 +102,7 @@ export function validarCheckout(d: DadosCheckout, hoje = new Date()) {
   });
   if (!erros.nome && !/\S+\s+\S+/.test(d.nome.trim())) erros.nome = "Informe nome e sobrenome.";
   if (!erros.email && !emailOk(d.email)) erros.email = "Use um e-mail como nome@dominio.com.";
-  if (!erros.telefone && !telefoneOk(d.telefone)) erros.telefone = "Use um telefone com DDD, como (32) 98836-7667.";
+  if (!erros.telefone && !telefoneOk(d.telefone)) erros.telefone = "Use um telefone com DDD, como (32) 90000-0000.";
   if (!erros.cep && !cepOk(d.cep)) erros.cep = "O CEP tem 8 dígitos, como 36010-000.";
   if (!erros.uf && !UFS.includes(d.uf.toUpperCase())) erros.uf = "Use a sigla do estado, como MG.";
   if (!erros.cartao && !cartaoValido(d.cartao)) erros.cartao = "Número de cartão inválido. Confira os dígitos.";

@@ -19,6 +19,10 @@ export function tratarErros(err: unknown, _req: Request, res: Response, _next: N
     const msg = err.code === "LIMIT_FILE_SIZE" ? "A imagem deve ter no máximo 2 MB." : "Não foi possível enviar a imagem.";
     return res.status(422).json({ error: msg });
   }
+  /* Corpo que o express.json não conseguiu ler: culpa do pedido, não do servidor */
+  const tipo = (err as { type?: string } | null)?.type;
+  if (tipo === "entity.parse.failed") return res.status(400).json({ error: "O corpo da requisição não é um JSON válido." });
+  if (tipo === "entity.too.large") return res.status(413).json({ error: "O corpo da requisição é grande demais." });
   console.error(err);
   return res.status(500).json({ error: "Erro inesperado. Tente novamente em instantes." });
 }

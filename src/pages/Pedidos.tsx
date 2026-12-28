@@ -18,9 +18,10 @@ function ComprarDeNovo({ pedido }: { pedido: Pedido }) {
   const navegar = useNavigate();
   const ativos = pedido.items.filter((i) => i.product?.active);
   return (
-    <button type="button" className="btn btn-outline-primary btn-sm" disabled={!ativos.length} onClick={() => {
-      ativos.forEach((i) => adicionar({ id: i.productId, name: i.name, slug: i.product!.slug, imageUrl: i.product!.imageUrl, priceCents: i.unitPriceCents, stock: 99, color: "" }, i.quantity));
-      avisar(`${ativos.length} ${ativos.length === 1 ? "item voltou" : "itens voltaram"} para o carrinho. Preços e estoque serão atualizados.`);
+    <button type="button" className="btn btn-outline-primary btn-sm comprar-de-novo" disabled={!ativos.length} onClick={() => {
+      const voltaram = ativos.filter((i) => adicionar({ id: i.productId, name: i.name, slug: i.product!.slug, imageUrl: i.product!.imageUrl, priceCents: i.unitPriceCents, stock: i.product!.stock, color: i.product!.color }, i.quantity) > 0).length;
+      if (!voltaram) return avisar("Os itens deste pedido estão esgotados no momento.", "erro");
+      avisar(`${voltaram} ${voltaram === 1 ? "item voltou" : "itens voltaram"} para o carrinho. Preços e estoque serão atualizados.`);
       navegar("/carrinho");
     }}>Comprar de novo</button>
   );

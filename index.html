@@ -21,7 +21,7 @@
     </script>
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" /></noscript>
     <script>
-      try { var t = JSON.parse(localStorage.getItem("headset:tema")); if (t) document.documentElement.setAttribute("data-bs-theme", t); } catch (e) {}
+      try { var t = JSON.parse(localStorage.getItem("headset:tema")) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); if (t) document.documentElement.setAttribute("data-bs-theme", t); } catch (e) {}
     </script>
     <script>
       /* Só na vitrine sem filtros: pede a imagem do destaque (o LCP) antes do JavaScript e da API (#15). */
@@ -55,7 +55,7 @@
     <div id="root">
       <!-- Esqueleto da vitrine, trocado pelo React: a imagem do destaque (o LCP) pinta antes do JavaScript (#15). Mesmas classes da página. -->
       <div id="app-shell" aria-hidden="true">
-        <header class="topo sticky-top"><nav class="navbar navbar-expand-lg"><div class="container"><span class="navbar-brand marca"><span class="marca__icone">🎧</span> Headset<span class="marca__store">store</span></span><span class="navbar-toggler"><span class="navbar-toggler-icon"></span></span></div></nav></header>
+        <header class="topo sticky-top"><nav class="navbar navbar-expand-xl"><div class="container"><span class="navbar-brand marca"><span class="marca__icone">🎧</span> Headset<span class="marca__store">store</span></span><span class="navbar-toggler"><span class="navbar-toggler-icon"></span></span></div></nav></header>
         <main class="container py-4"><section class="destaque"><div class="destaque__imagem"><img alt="" width="249" height="223" fetchpriority="high" /><script>
           /* O src só entra na vitrine sem filtros: um <img> oculto ainda é baixado, e fora dela seriam 54 KB sem uso (#31) */
           if (!document.documentElement.classList.contains("no-shell")) document.currentScript.previousElementSibling.src = "/produtos/kitty-quartz.png";

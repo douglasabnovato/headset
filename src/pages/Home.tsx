@@ -69,11 +69,11 @@ export default function Home() {
           </form>
         </div>
 
-        <p className="visually-hidden" role="status">{dados ? `${dados.total} produtos encontrados` : ""}</p>
+        <p className="visually-hidden" role="status">{dados && !erro ? `${dados.total} ${dados.total === 1 ? "produto encontrado" : "produtos encontrados"}` : ""}</p>
         {carregando && !dados && <Carregando texto="Carregando headphones…" />}
         {erro && <Vazio titulo="Não foi possível carregar o catálogo" texto={erro.message} acao={<button className="btn btn-primary" onClick={recarregar}>Tentar de novo</button>} />}
-        {dados && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto="Tente outra palavra ou remova algum filtro." acao={<button className="btn btn-primary" onClick={() => setParams({})}>Limpar filtros</button>} />}
-        {dados && dados.items.length > 0 && (
+        {dados && !erro && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto="Tente outra palavra ou remova algum filtro." acao={<button className="btn btn-primary" onClick={() => setParams({})}>Limpar filtros</button>} />}
+        {dados && !erro && dados.items.length > 0 && (
           <>
             <p className="text-body-secondary small">{dados.total} {dados.total === 1 ? "produto" : "produtos"}</p>
             <ul className={`row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 list-unstyled ${carregando ? "opacity-50" : ""}`} aria-busy={carregando}>

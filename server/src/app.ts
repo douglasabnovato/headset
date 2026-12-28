@@ -52,7 +52,6 @@ export function criarApp({ db = criarDb(), cache = new Cache(), fila = new Fila(
   app.use(medirTempo);
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
-  app.use(lerSessao);
 
   /* Saúde que toca o banco: um /health que não consulta o banco não prova a conexão. */
   app.get("/api/health", (_req, res) => {
@@ -64,6 +63,8 @@ export function criarApp({ db = criarDb(), cache = new Cache(), fila = new Fila(
       res.status(503).json({ ok: false, demo: config.demo, banco: "fora" });
     }
   });
+  /* Depois da saúde: a sessão consulta o banco, e o /health precisa responder 503 quando ele cai */
+  app.use("/api", lerSessao(db));
   app.use("/api/auth", rotasAuth(db, { limitarLogin }));
   app.use("/api/products", rotasProdutos(db, cache));
   app.use("/api", rotasPedidos(db, cache, fila));

@@ -50,7 +50,7 @@ export default function Relatorios() {
             <ol className="list-unstyled d-grid gap-3 mb-0">
               {clientes.dados.rows.map((c, i) => (
                 <li key={c.id}>
-                  <div className="d-flex justify-content-between gap-2"><span><strong>{i + 1}. {c.name}</strong> <span className="small text-body-secondary">{c.state ?? "—"} · {c.orders} pedidos</span></span><strong className="text-nowrap">{moeda(c.totalCents)}</strong></div>
+                  <div className="d-flex justify-content-between gap-2"><span><strong>{i + 1}. {c.name}</strong> <span className="small text-body-secondary">{c.state ?? "—"} · {c.orders} {c.orders === 1 ? "pedido" : "pedidos"}</span></span><strong className="text-nowrap">{moeda(c.totalCents)}</strong></div>
                   <Barra valor={c.totalCents} max={maxC} />
                 </li>
               ))}

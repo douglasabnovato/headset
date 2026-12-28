@@ -1,0 +1,137 @@
+/*
+ * paginas.test.tsx · Carrinho sem cotação, lista de desejos com preço novo, "Comprar de novo" e checkout com a sessão vencida.
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Protegida } from "../components/ui";
+import { AuthProvider } from "../context/AuthContext";
+import { CartProvider } from "../context/CartContext";
+import { ToastProvider } from "../context/ToastContext";
+import Carrinho from "./Carrinho";
+import Checkout from "./Checkout";
+import Desejos from "./Desejos";
+import Entrar from "./Entrar";
+import { Pedidos } from "./Pedidos";
+
+const cep = vi.hoisted(() => vi.fn());
+vi.mock("cep-promise", () => ({ default: cep }));
+
+const kitty = { id: 1, name: "Headset Kitty", slug: "kitty", imageUrl: "/k.svg", priceCents: 29900, stock: 5, color: "Rosa" };
+const usuario = { id: 7, name: "Ana Lima", email: "ana@exemplo.com", role: "customer" };
+const linha = (mudancas = {}) => ({ productId: 1, quantity: 1, totalCents: 29900, problema: null, product: { ...kitty, active: true, ...mudancas } });
+const cotacao = (mudancas = {}) => ({ linhas: [linha(mudancas)], subtotalCents: 29900, shippingCents: 0, totalCents: 29900 });
+const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
+let rotas: Record<string, () => Response>;
+
+/* Monta a página com os provedores, numa rota */
+function montar(caminho: string, pagina: ReactNode, outras: ReactNode = null) {
+  return render(
+    <MemoryRouter initialEntries={[caminho]}>
+      <ToastProvider><AuthProvider><CartProvider>
+        <Routes><Route path={caminho} element={pagina} />{outras}</Routes>
+      </CartProvider></AuthProvider></ToastProvider>
+    </MemoryRouter>
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  rotas = { "/api/auth/me": () => json({ user: usuario }) };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (!rotas[url]) throw new Error("sem rede");
+    return rotas[url]();
+  }));
+  vi.stubGlobal("scrollTo", vi.fn());
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("carrinho", () => {
+  it("sem cotação, avisa, trava a compra e recupera em Tentar de novo", async () => {
+    localStorage.setItem("headset:carrinho", JSON.stringify([{ produto: kitty, quantidade: 1 }]));
+    montar("/carrinho", <Carrinho />);
+    const tentar = await screen.findByRole("button", { name: "Tentar de novo" });
+    const finalizar = screen.getByRole("button", { name: "Finalizar compra" }) as HTMLButtonElement;
+    expect(finalizar.disabled).toBe(true);
+    rotas["/api/cart/quote"] = () => json(cotacao());
+    fireEvent.click(tentar);
+    await waitFor(() => expect(finalizar.disabled).toBe(false));
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+  });
+});
+
+describe("desejos", () => {
+  it("troca o preço e o estoque guardados pelos de agora", async () => {
+    localStorage.setItem("headset:desejos", JSON.stringify([{ ...kitty, stock: 0 }]));
+    rotas["/api/cart/quote"] = () => json(cotacao({ priceCents: 25900, stock: 4 }));
+    montar("/desejos", <Desejos />);
+    expect(screen.getByRole("button", { name: "Esgotado" })).toBeTruthy();
+    expect(((await screen.findByRole("button", { name: "Mover para o carrinho" })) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText(/259,00/)).toBeTruthy();
+  });
+});
+
+describe("comprar de novo", () => {
+  const pedido = (stock: number) => ({ id: 3, status: "entregue", createdAt: "2026-12-01 10:00:00", totalCents: 29900, items: [{ id: 1, productId: 1, name: kitty.name, quantity: 1, unitPriceCents: 29900, totalCents: 29900, product: { slug: "kitty", imageUrl: "/k.svg", active: true, color: "Rosa", stock } }] });
+  const guardado = () => JSON.parse(localStorage.getItem("headset:carrinho") ?? "[]");
+
+  it("leva a cor junto", async () => {
+    rotas["/api/orders"] = () => json({ orders: [pedido(5)] });
+    montar("/pedidos", <Pedidos />, <Route path="/carrinho" element={<p>carrinho</p>} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Comprar de novo" }));
+    await screen.findByText("carrinho");
+    expect(guardado()[0].produto.color).toBe("Rosa");
+  });
+
+  it("não põe no carrinho o que está esgotado", async () => {
+    rotas["/api/orders"] = () => json({ orders: [pedido(0)] });
+    montar("/pedidos", <Pedidos />);
+    fireEvent.click(await screen.findByRole("button", { name: "Comprar de novo" }));
+    expect(await screen.findByText("Os itens deste pedido estão esgotados no momento.")).toBeTruthy();
+    expect(guardado()).toEqual([]);
+  });
+});
+
+describe("checkout", () => {
+  const campo = (nome: string) => document.querySelector<HTMLInputElement>(`[name="${nome}"]`)!;
+  const preencher = (valores: Record<string, string>) => Object.entries(valores).forEach(([nome, value]) => fireEvent.change(campo(nome), { target: { value } }));
+
+  it("com a sessão vencida, pede o login e devolve o endereço, sem o cartão", async () => {
+    localStorage.setItem("headset:carrinho", JSON.stringify([{ produto: kitty, quantidade: 1 }]));
+    rotas["/api/cart/quote"] = () => json(cotacao());
+    rotas["/api/orders"] = () => json({ error: "Faça login para continuar." }, 401);
+    rotas["/api/auth/login"] = () => json({ user: usuario });
+    cep.mockResolvedValue({ street: "Rua Halfeld", neighborhood: "Centro", city: "Juiz de Fora", state: "MG" });
+    montar("/checkout", <Protegida><Checkout /></Protegida>, <Route path="/entrar" element={<Entrar />} />);
+    const fechar = await screen.findByRole("button", { name: /Fechar pedido · / });
+    preencher({ telefone: "32900000000", cep: "36010000" });
+    await waitFor(() => expect(campo("rua").value).toBe("Rua Halfeld"));
+    preencher({ numero: "100", cartao: "4111111111111111", titular: "ANA LIMA", validade: "1235", cvv: "123" });
+    fireEvent.click(fechar);
+
+    await screen.findByText(/Sua sessão terminou/);
+    preencher({ email: usuario.email, password: "senha1234" });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    await screen.findByRole("heading", { name: "Finalizar compra" });
+    expect(campo("rua").value).toBe("Rua Halfeld");
+    expect(campo("numero").value).toBe("100");
+    expect(campo("cartao").value).toBe("");
+    expect(campo("cvv").value).toBe("");
+  });
+
+  it("com o serviço de CEP fora do ar, o foco vai para a rua", async () => {
+    localStorage.setItem("headset:carrinho", JSON.stringify([{ produto: kitty, quantidade: 1 }]));
+    rotas["/api/cart/quote"] = () => json(cotacao());
+    cep.mockRejectedValue(new Error("fora do ar"));
+    montar("/checkout", <Protegida><Checkout /></Protegida>);
+    await screen.findByRole("heading", { name: "Finalizar compra" });
+    preencher({ cep: "36010000" });
+    await screen.findByText(/Serviço de CEP indisponível/);
+    await waitFor(() => expect(document.activeElement).toBe(campo("rua")));
+  });
+});
+/* fim de paginas.test.tsx */

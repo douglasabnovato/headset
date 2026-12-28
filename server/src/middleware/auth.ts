@@ -5,6 +5,9 @@
  */
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { and, eq } from "drizzle-orm";
+import type { DB } from "../db/client.js";
+import { users } from "../db/schema.js";
 import { config } from "../config.js";
 import { HttpError } from "../lib/errors.js";
 
@@ -36,18 +39,28 @@ export function encerrarSessao(res: Response) {
   res.clearCookie(config.cookieNome, { path: "/" });
 }
 
-/* Lê o cookie (se houver) e preenche req.user; nunca bloqueia. */
-export function lerSessao(req: Request, _res: Response, next: NextFunction) {
-  const token = req.cookies?.[config.cookieNome];
-  if (token) {
-    try {
-      const { id, role, name, email } = jwt.verify(token, config.jwtSecret) as Sessao;
-      req.user = { id, role, name, email };
-    } catch {
-      req.user = undefined;
+/* Lê o cookie (se houver) e preenche req.user; nunca bloqueia. O usuário é conferido no banco por id e e-mail: na
+   demonstração o banco volta ao seed a cada reinício, e um cookie antigo poderia apontar para a conta de outra pessoa. */
+export function lerSessao(db: DB) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const token = req.cookies?.[config.cookieNome];
+    let sessao: Sessao | null = null;
+    if (token) {
+      try {
+        sessao = jwt.verify(token, config.jwtSecret) as Sessao;
+      } catch {
+        sessao = null;
+      }
     }
-  }
-  next();
+    if (sessao) {
+      req.user = db
+        .select({ id: users.id, role: users.role, name: users.name, email: users.email })
+        .from(users)
+        .where(and(eq(users.id, sessao.id), eq(users.email, sessao.email)))
+        .get();
+    }
+    next();
+  };
 }
 
 /* Exige usuário autenticado. */

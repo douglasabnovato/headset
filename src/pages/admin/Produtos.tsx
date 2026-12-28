@@ -65,8 +65,8 @@ export default function AdminProdutos() {
       {dados && !dados.items.length && <Vazio titulo="Nenhum produto encontrado" acao={<button className="btn btn-primary" onClick={() => { setQ(""); setBusca(""); }}>Limpar busca</button>} />}
       {dados && dados.items.length > 0 && (
         <div className="table-responsive card">
-          <table className="table align-middle mb-0">
-            <caption className="px-3">{dados.total} produtos · página {dados.page} de {dados.pages}</caption>
+          <table className="table align-middle mb-0 tabela-admin">
+            <caption className="px-3">{dados.total} {dados.total === 1 ? "produto" : "produtos"} · página {dados.page} de {dados.pages}</caption>
             <thead><tr><th scope="col">Produto</th><th scope="col">Tipo</th><th scope="col" className="text-end">Preço</th><th scope="col" className="text-end">Estoque</th><th scope="col">Status</th><th scope="col"><span className="visually-hidden">Ações</span></th></tr></thead>
             <tbody>
               {dados.items.map((p) => (

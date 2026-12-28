@@ -3,39 +3,16 @@
 <p align="center">E-commerce de headphones fullstack em TypeScript · React + Vite + Bootstrap/LESS · Express + Drizzle ORM + SQLite</p>
 
 <p align="center">
-  <img alt="Vitrine no tema claro, a 1280 px: destaque do Headset Kitty Quartz em oferta, filtros e o começo da grade de 24 headphones" src="./docs/imagens/vitrine-clara.jpg" width="620">
-  <img alt="Vitrine no celular, a 375 px, no tema escuro: o destaque do Headset Kitty Quartz com o botão Adicionar ao carrinho" src="./docs/imagens/vitrine-escura-mobile.jpg" width="200">
+  <img alt="Vitrine no computador, tema claro: o destaque do Headset Kitty Quartz em oferta, os filtros e o começo da grade de 24 produtos" src="./docs/imagens/tela-computador-2026-12-26.png" width="620">
+  <img alt="A vitrine no celular, com o destaque e o botão Adicionar ao carrinho" src="./docs/imagens/tela-celular-2026-12-26.png" width="190">
 </p>
-<p align="center"><sub>Capturas de 06/12/2026, no build local do commit <code>1d8f5d0</code> (sprint de 10/12), com os dados do seed.</sub></p>
+<p align="center"><sub>Capturas de 26/12/2026, da versão deste README rodando no computador, em 1366 px e 375 px, com os dados do seed.</sub></p>
 
-## Estado e próximos passos (09/12/2026)
+> **Ainda não está no ar.** É uma loja de demonstração: produtos, preços e pedidos são exemplos. Para ver, rode no computador (seção "Como rodar").
 
-**Estado:** Vitrine (N2), **9 de 12** critérios atendidos; **Finalizado: sim** do lado do código. Os três abertos dependem do responsável: publicar no Render (#4, critérios 3 e 7) e criar a conta do GoatCounter (#20, critério 5). O critério 9 atende com os alertas do Dependabot ligados (#35): em 06/12/2026 há 5 alertas abertos, todos de dependências de desenvolvimento (`cross-spawn`: 1 crítico e 2 altos; `minimatch`: 1 alto e 1 médio), e o `npm audit --omit=dev` dá 0. A decisão de risco "só desenvolvimento; produção 0" fica com o responsável. Detalhes em [docs/MVP.md](docs/MVP.md). O endereço `headset-store.onrender.com` deu 404 em 16/11/2026: o serviço ainda não existe.
+## Estado
 
-**Na `main`** (`d5ee574`, PR #52, mesclado em 07/12/2026): tudo até 06/12, inclusive o celular a 375 px (#46), o README e o MVP de 06/12 (#44) e as capturas refeitas (#45).
-- 18/11 (PR #43, na `main` pelo PR #42 em 19/11): página de produto sem saltos, com o CLS de 0,26 para 0 e a imagem do destaque baixada só na vitrine (#31, #32); axe nas telas logadas, pedidos e admin, nos dois temas, e o Esc no modal do admin com o foco de volta (#36).
-- 20/11 (PR #48, na `main` pelo PR #49): o bloco Produto no `docs/MVP.md`, com o problema, o público, a hipótese e a métrica.
-- 16/11 (PR #38): axe sem nenhuma violação WCAG A/AA nos dois temas; testes de falha da vitrine; `npm audit` no CI (#26).
-- Ciclos de 07/11 a 10/11 (PR #29): Bootstrap por Sass (−43% de CSS), esqueleto da vitrine (LCP local de 3,40 s para 2,07 s), `/api/health` com o banco e a medição de uso pronta.
-
-**Na sprint `developer/sprint-2026-12-10`** (depois do PR #52; vai à `main` no próximo merge do responsável)
-- 08/12 (PR #56): o total de cada linha do carrinho com rótulo para o leitor de tela e o "Remover" com 44 px (#51).
-- 08/12 e 09/12 (PRs #58, #60, #62, #65 e #66): alvos de toque com pelo menos 44 px no − e no + (#57), na lista de desejos (#59), nos botões e nos cards da home (#61, #63), no cabeçalho e no "Sair" (#64), e a busca do cabeçalho com o texto de exemplo inteiro (#55).
-- CI do push da sprint em `0dde9e7` ([run 48233252508](https://github.com/douglasabnovato/headset/actions/runs/48233252508), 09/12/2026): 21 testes do front, 13 da API e 67 de ponta a ponta.
-
-**Próximos passos**
-- [#51](https://github.com/douglasabnovato/headset/issues/51), [#55](https://github.com/douglasabnovato/headset/issues/55), [#57](https://github.com/douglasabnovato/headset/issues/57), [#59](https://github.com/douglasabnovato/headset/issues/59), [#61](https://github.com/douglasabnovato/headset/issues/61), [#63](https://github.com/douglasabnovato/headset/issues/63) e [#64](https://github.com/douglasabnovato/headset/issues/64): feitas na sprint, fecham no merge dela na `main`.
-- **Com o responsável** (`depende-do-responsavel`):
-  - [#4](https://github.com/douglasabnovato/headset/issues/4): publicar no Render pelo Blueprint. Destrava a [#15](https://github.com/douglasabnovato/headset/issues/15), que mede o LCP no site publicado (o local dá 2,07 s).
-  - [#20](https://github.com/douglasabnovato/headset/issues/20): criar a conta do GoatCounter.
-  - [#19](https://github.com/douglasabnovato/headset/issues/19): revisar a meta da hipótese.
-  - [#35](https://github.com/douglasabnovato/headset/issues/35): os alertas estão ligados, mas há 5 abertos, todos de desenvolvimento. Falta a decisão de risco dele: atualizar o `cross-spawn` e o `minimatch` ou aceitar, já que a produção dá 0.
-  - [#18](https://github.com/douglasabnovato/headset/issues/18) e [#28](https://github.com/douglasabnovato/headset/issues/28): parecem cumpridas (a `main` protegida e o ciclo de 07/11 na `main`) e ficam para ele conferir e fechar.
-
-**Onde está a documentação**
-- [docs/MVP.md](docs/MVP.md): critérios, evidências e hipótese.
-- [docs/PLANO-DE-ACAO.md](docs/PLANO-DE-ACAO.md): um plano por ciclo, o mais novo no fim ("Ciclo de 16/11/2026").
-- [docs/DEPLOY.md](docs/DEPLOY.md): publicação no Render, passo a passo.
+Critérios, testes e medições: [docs/MVP.md](docs/MVP.md). O que falta: [issues abertas](https://github.com/douglasabnovato/headset/issues). Ciclos anteriores: [docs/HISTORICO.md](docs/HISTORICO.md).
 
 ## Sobre
 
@@ -46,19 +23,19 @@ Loja de fones de ouvido construída a partir do teste técnico **Full Stack** (o
 - Página de produto, **carrinho** persistente (cotado no servidor) e **lista de desejos**.
 - Cadastro e login com sessão em cookie `httpOnly`.
 - **Checkout** (exercício 12) com validação de todos os campos, CEP automático via `cep-promise`, indicadores de carregamento, mensagem de sucesso e `console.log` do objeto final.
-- Pedido criado em **transação** com baixa de estoque; e-mail de confirmação por **fila**.
+- Pedido criado em **transação** com baixa de estoque; e-mail de confirmação por **fila** (simulado: a mensagem sai no log da API, nada é enviado).
 - **Histórico de compras** com detalhe e "Comprar de novo".
 - **Admin**: CRUD de produtos com upload de imagem (exercício 10) e relatórios de vendas (exercício 14).
 - Tema claro/escuro, acessibilidade AA verificada com axe-core, rotas carregadas sob demanda.
 
 ## Como rodar
 
-Requisitos: **Node.js 20+** (testado no 22) e npm.
+Requisitos: **Node.js 22** (o do CI; no 20, só a partir do 20.19) e npm.
 
 ```bash
 git clone https://github.com/douglasabnovato/headset.git
 cd headset
-npm install
+npm ci
 npm run dev
 ```
 
@@ -118,7 +95,7 @@ Variáveis opcionais em `server/.env` (veja `.env.example`). Em produção, `JWT
 | 14 | SQL de vendas | [docs/sql/14-vendas.sql](docs/sql/14-vendas.sql) + `/admin/relatorios` |
 | 15 | SQL de estoque | [docs/sql/15-estoque.sql](docs/sql/15-estoque.sql) |
 
-Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESPECIFICACAO.md](docs/ESPECIFICACAO.md).
+Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESPECIFICACAO.md](docs/ESPECIFICACAO.md). Partes, caminho dos dados e limites: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Decisões técnicas
 
@@ -140,7 +117,7 @@ Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESP
 ## Qualidade
 
 - **Testes da API** (13): cadastro e login, cookie `httpOnly`, 401/403 por papel, CRUD e validações, upload inválido, cache, cotação com preço do servidor, pedido com baixa de estoque, *rollback* quando falta estoque, isolamento do histórico por cliente, relatórios.
-- **Testes do front** (18): checkout (Luhn, validade, máscaras, campos obrigatórios), espera do destaque, medição de uso e resumo do carrinho.
+- **Testes do front** (21 no CI de 09/12/2026): checkout (Luhn, validade, máscaras, campos obrigatórios), espera do destaque, medição de uso e resumo do carrinho.
 - **Testes de ponta a ponta** (67 no CI de 09/12/2026, Playwright; a lista abaixo descreve os 40 de 06/12, e os outros conferem os alvos de toque de 44 px): compra completa (1); carregamento, falha de rede e catálogo vazio na vitrine (3); axe nos temas claro e escuro nas telas abertas (10) e nas logadas, pedidos e admin (4); adição ao carrinho só com o teclado e Esc no modal do admin (2); CLS do produto e da vitrine filtrada e imagem do destaque só na vitrine (6); celular a 375 px, com axe nos dois temas e sem rolagem lateral (10), a 320 px e com um nome longo (3) e a compra inteira só pelo teclado (1) (#46).
 - **Acessibilidade**: axe-core (WCAG 2.0/2.1 A e AA) sem violações em vitrine, produto, carrinho, entrar, checkout, pedidos e admin, nos temas claro e escuro, a 1280 px e a 375 px; adição ao carrinho e modal do admin só com o teclado; foco visível, "pular para o conteúdo", `aria-live` para avisos e erros, `aria-invalid` + `aria-describedby` nos campos.
 - **Segurança**: o CI falha com alerta alto ou crítico em dependência de produção (`npm audit --omit=dev --audit-level=high`) e só avisa sobre os demais.

@@ -2,7 +2,7 @@
  * ui.tsx · Peças pequenas de interface: carregando, estado vazio, campo de
  * formulário com erro acessível, seletor de quantidade e rota protegida.
  */
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -50,11 +50,22 @@ export function Campo({ rotulo, erro, ajuda, carregando, nome, className = "", .
 /* Seletor de quantidade com limites. */
 export function Quantidade({ valor, max, onChange, rotulo }: { valor: number; max: number; onChange: (n: number) => void; rotulo: string }) {
   const id = useId();
+  /* Enquanto a pessoa digita, o campo guarda o texto dela, até vazio; ao sair ou no Enter, volta a valer a quantidade aceita */
+  const [rascunho, setRascunho] = useState<string | null>(null);
+  const digitar = (texto: string) => {
+    setRascunho(texto);
+    const n = Number(texto);
+    if (texto && Number.isInteger(n) && n >= 1 && n <= max) onChange(n);
+  };
+  const concluir = () => {
+    if (rascunho && Number(rascunho) > max) onChange(max);
+    setRascunho(null);
+  };
   return (
     <div className="quantidade input-group input-group-sm" role="group" aria-label={`Quantidade de ${rotulo}`}>
       <button type="button" className="btn btn-outline-secondary" onClick={() => onChange(valor - 1)} disabled={valor <= 1} aria-label={`Diminuir quantidade de ${rotulo}`}>−</button>
       <label htmlFor={id} className="visually-hidden">Quantidade de {rotulo}</label>
-      <input id={id} className="form-control text-center" type="number" inputMode="numeric" min={1} max={max} value={valor} onChange={(e) => { const n = Number(e.target.value); if (n >= 1) onChange(Math.min(n, max)); }} />
+      <input id={id} className="form-control text-center" type="number" inputMode="numeric" min={1} max={max} value={rascunho ?? valor} onChange={(e) => digitar(e.target.value)} onBlur={concluir} onKeyDown={(e) => { if (e.key === "Enter") concluir(); }} />
       <button type="button" className="btn btn-outline-secondary" onClick={() => onChange(valor + 1)} disabled={valor >= max} aria-label={`Aumentar quantidade de ${rotulo}`}>+</button>
     </div>
   );

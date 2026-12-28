@@ -10,11 +10,11 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
-import { and, asc, desc, eq, like, or, sql, count } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, count } from "drizzle-orm";
 import type { DB } from "../db/client.js";
 import { products, orderItems } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
-import { slugify } from "../lib/money.js";
+import { lerReais, paraBusca, slugify } from "../lib/money.js";
 import type { Cache } from "../lib/cache.js";
 import { exigirAdmin } from "../middleware/auth.js";
 import { config } from "../config.js";
@@ -33,7 +33,7 @@ const filtroSchema = z.object({
 });
 
 const reais = z.preprocess(
-  (v) => (typeof v === "string" ? Number(v.replace(/\./g, "").replace(",", ".")) : v),
+  (v) => (typeof v === "string" ? lerReais(v) : v),
   z.number({ error: "Informe um preço válido." }).positive("O preço deve ser maior que zero.").max(100000, "Preço acima do limite.")
 );
 
@@ -50,6 +50,9 @@ const produtoSchema = z.object({
   imageUrl: z.string().trim().max(500).optional(),
 });
 
+/* A extensão sai do tipo aceito, nunca do nome enviado: "x.html" declarado como image/png não vira página em /uploads. */
+const EXTENSOES: Record<string, string> = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp" };
+
 /* Monta o roteador de produtos. */
 export function rotasProdutos(db: DB, cache: Cache) {
   const r = Router();
@@ -57,12 +60,12 @@ export function rotasProdutos(db: DB, cache: Cache) {
   const upload = multer({
     storage: multer.diskStorage({
       destination: config.pastaUploads,
-      filename: (_req, file, cb) => cb(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`),
+      filename: (_req, file, cb) => cb(null, `${crypto.randomUUID()}${EXTENSOES[file.mimetype] ?? ""}`),
     }),
     limits: { fileSize: 2 * 1024 * 1024 },
     fileFilter: (_req, file, cb) => {
       if (config.demo) return cb(new HttpError(403, "Na demonstração pública o envio de imagens está desligado.", [{ campo: "image", mensagem: "Use uma imagem do catálogo, como /produtos/buds-air-preto.svg." }]));
-      if (["image/png", "image/jpeg", "image/webp"].includes(file.mimetype)) cb(null, true);
+      if (file.mimetype in EXTENSOES) cb(null, true);
       else cb(new HttpError(422, "Envie uma imagem PNG, JPG ou WebP.", [{ campo: "image", mensagem: "Formato não aceito." }]));
     },
   });
@@ -70,16 +73,33 @@ export function rotasProdutos(db: DB, cache: Cache) {
   /* Converte o registro do banco para o formato público. */
   const publico = (p: typeof products.$inferSelect) => ({ ...p });
 
+  /* Busca por nome, cor, tipo, conexão ou descrição, sem depender de acento (o LIKE do SQLite não acha "lilas" em "Lilás").
+     Todas as palavras precisam aparecer; "on-ear" é uma só, senão traria os over-ear. O catálogo é pequeno, e o resultado fica no cache. */
+  const idsDaBusca = (q: string) => {
+    const palavras = q.split(/\s+/).map(paraBusca).filter(Boolean);
+    if (!palavras.length) return [];
+    return db
+      .select({ id: products.id, name: products.name, color: products.color, type: products.type, connection: products.connection, description: products.description })
+      .from(products)
+      .all()
+      .filter((p) => {
+        const texto = paraBusca([p.name, p.color, p.type, p.connection, p.description].join(" "));
+        return palavras.every((palavra) => texto.includes(palavra));
+      })
+      .map((p) => p.id);
+  };
+
   r.get("/", (req, res) => {
     const f = filtroSchema.parse(req.query);
     const incluirInativos = f.all === "1" && req.user?.role === "admin";
     const chave = `produtos:${JSON.stringify({ ...f, incluirInativos })}`;
     const resultado = cache.lembrar(chave, 60_000, () => {
+      const ids = f.q ? idsDaBusca(f.q) : null;
       const cond = [
         incluirInativos ? undefined : eq(products.active, true),
         f.type ? eq(products.type, f.type) : undefined,
         f.connection ? eq(products.connection, f.connection) : undefined,
-        f.q ? or(like(products.name, `%${f.q}%`), like(products.description, `%${f.q}%`), like(products.color, `%${f.q}%`)) : undefined,
+        ids ? (ids.length ? inArray(products.id, ids) : sql`1 = 0`) : undefined,
       ].filter(Boolean);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- o filter(Boolean) não estreita o tipo das condições
       const where = cond.length ? and(...(cond as any[])) : undefined;

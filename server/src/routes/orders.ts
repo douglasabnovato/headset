@@ -10,6 +10,8 @@ import type { DB } from "../db/client.js";
 import { orders, orderItems, products, users } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
 import { calcularFrete } from "../lib/money.js";
+import { ocultarEntrega } from "../lib/privacidade.js";
+import { config } from "../config.js";
 import type { Cache } from "../lib/cache.js";
 import type { Fila } from "../lib/queue.js";
 import { exigirLogin } from "../middleware/auth.js";
@@ -78,6 +80,15 @@ export function rotasPedidos(db: DB, cache: Cache, fila: Fila) {
 
   r.post("/orders", exigirLogin, (req, res) => {
     const d = pedidoSchema.parse(req.body);
+    const entrega = {
+      customerName: d.customer.name,
+      email: d.customer.email,
+      phone: d.customer.phone.replace(/\D/g, ""),
+      cep: d.address.cep.replace(/\D/g, ""),
+      street: d.address.street,
+      number: d.address.number,
+      district: d.address.district,
+    };
     const pedido = db.transaction((tx) => {
       const cot = cotar(d.items, tx);
       const problemas = cot.linhas.filter((l) => l.problema);
@@ -91,13 +102,7 @@ export function rotasPedidos(db: DB, cache: Cache, fila: Fila) {
           subtotalCents: cot.subtotalCents,
           shippingCents: cot.shippingCents,
           totalCents: cot.totalCents,
-          customerName: d.customer.name,
-          email: d.customer.email,
-          phone: d.customer.phone.replace(/\D/g, ""),
-          cep: d.address.cep.replace(/\D/g, ""),
-          street: d.address.street,
-          number: d.address.number,
-          district: d.address.district,
+          ...(config.demo ? ocultarEntrega(entrega) : entrega),
           city: d.address.city,
           state: d.address.state,
           cardLast4: d.payment.cardNumber.replace(/\D/g, "").slice(-4),
@@ -125,7 +130,7 @@ export function rotasPedidos(db: DB, cache: Cache, fila: Fila) {
   const buscarPedido = (id: number) => {
     const o = db.query.orders.findFirst({
       where: eq(orders.id, id),
-      with: { items: { with: { product: { columns: { slug: true, imageUrl: true, active: true, type: true } } } } },
+      with: { items: { with: { product: { columns: { slug: true, imageUrl: true, active: true, type: true, color: true, stock: true } } } } },
     }).sync();
     if (!o) return null;
     return { ...o, items: o.items.map(transformarItem) };
@@ -135,7 +140,7 @@ export function rotasPedidos(db: DB, cache: Cache, fila: Fila) {
     const lista = db.query.orders.findMany({
       where: eq(orders.userId, req.user!.id),
       orderBy: [desc(orders.createdAt), desc(orders.id)],
-      with: { items: { with: { product: { columns: { slug: true, imageUrl: true, active: true, type: true } } } } },
+      with: { items: { with: { product: { columns: { slug: true, imageUrl: true, active: true, type: true, color: true, stock: true } } } } },
     }).sync();
     res.json({ orders: lista.map((o) => ({ ...o, items: o.items.map(transformarItem) })) });
   });
