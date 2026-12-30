@@ -87,6 +87,7 @@ describe("produtos", () => {
     const porTipo = await buscar("on-ear");
     expect(porTipo.total).toBeGreaterThan(0);
     expect(porTipo.items.every((p: any) => p.type === "on-ear" || /on.ear/i.test(p.description))).toBe(true);
+    expect((await buscar("On ear")).total).toBe(porTipo.total);
     expect((await buscar("lilas")).total).toBeGreaterThan(0);
     expect((await buscar("lilas")).total).toBe((await buscar("Lilás")).total);
     expect((await buscar("%")).total).toBe(0);

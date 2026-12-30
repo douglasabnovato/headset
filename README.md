@@ -103,7 +103,7 @@ Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESP
 |---|---|
 | TypeScript no front e na API | tipos compartilhados de ponta a ponta e erros pegos no build |
 | React + Vite (no lugar de Vue) | continuidade com o código existente do repositório; Vite dá dev server rápido e *code splitting* |
-| Express + **Drizzle ORM** + **SQLite** | roda com `npm install`, sem Docker nem download de binários; Drizzle gera tipos do schema e SQL legível. Trocar para MySQL/Postgres = trocar o driver |
+| Express + **Drizzle ORM** + **SQLite** | roda com `npm install`, sem Docker (o `better-sqlite3` baixa um binário pronto na instalação); Drizzle gera tipos do schema e SQL legível. Trocar para MySQL/Postgres = trocar o driver |
 | Sessão em cookie `httpOnly` (JWT) | token fora do alcance de scripts (XSS); `SameSite=Lax` contra CSRF — mesmo desenho do Laravel Sanctum para SPA |
 | Preço sempre calculado no servidor | o carrinho no navegador é só um retrato; a API recota e grava o preço vigente |
 | Valores em centavos inteiros | sem erro de arredondamento de ponto flutuante |
@@ -116,9 +116,9 @@ Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESP
 
 ## Qualidade
 
-- **Testes da API** (13): cadastro e login, cookie `httpOnly`, 401/403 por papel, CRUD e validações, upload inválido, cache, cotação com preço do servidor, pedido com baixa de estoque, *rollback* quando falta estoque, isolamento do histórico por cliente, relatórios.
-- **Testes do front** (21 no CI de 09/12/2026): checkout (Luhn, validade, máscaras, campos obrigatórios), espera do destaque, medição de uso e resumo do carrinho.
-- **Testes de ponta a ponta** (67 no CI de 09/12/2026, Playwright; a lista abaixo descreve os 40 de 06/12, e os outros conferem os alvos de toque de 44 px): compra completa (1); carregamento, falha de rede e catálogo vazio na vitrine (3); axe nos temas claro e escuro nas telas abertas (10) e nas logadas, pedidos e admin (4); adição ao carrinho só com o teclado e Esc no modal do admin (2); CLS do produto e da vitrine filtrada e imagem do destaque só na vitrine (6); celular a 375 px, com axe nos dois temas e sem rolagem lateral (10), a 320 px e com um nome longo (3) e a compra inteira só pelo teclado (1) (#46).
+- **Testes da API**: cadastro e login, cookie `httpOnly`, 401/403 por papel, CRUD e validações, upload inválido, cache, cotação com preço do servidor, pedido com baixa de estoque, *rollback* quando falta estoque, isolamento do histórico por cliente, relatórios.
+- **Testes do front**: checkout (Luhn, validade, máscaras, campos obrigatórios), espera do destaque, medição de uso e resumo do carrinho.
+- **Testes de ponta a ponta** (Playwright): compra completa; carregamento, falha de rede e catálogo vazio na vitrine; axe nos temas claro e escuro nas telas abertas e nas logadas, pedidos e admin; adição ao carrinho só com o teclado e Esc no modal do admin; CLS do produto e da vitrine filtrada e imagem do destaque só na vitrine; celular a 375 px, com axe nos dois temas e sem rolagem lateral, a 320 px e com um nome longo e a compra inteira só pelo teclado, além dos alvos de toque de 44 px (#46).
 - **Acessibilidade**: axe-core (WCAG 2.0/2.1 A e AA) sem violações em vitrine, produto, carrinho, entrar, checkout, pedidos e admin, nos temas claro e escuro, a 1280 px e a 375 px; adição ao carrinho e modal do admin só com o teclado; foco visível, "pular para o conteúdo", `aria-live` para avisos e erros, `aria-invalid` + `aria-describedby` nos campos.
 - **Segurança**: o CI falha com alerta alto ou crítico em dependência de produção (`npm audit --omit=dev --audit-level=high`) e só avisa sobre os demais.
 - **Performance**: rotas *lazy* (o checkout é um chunk próprio), imagens com dimensões e `loading="lazy"`, cache de listagem com invalidação, `ETag` com `Cache-Control: no-cache`, índices no banco, log de requisições acima de 300 ms.

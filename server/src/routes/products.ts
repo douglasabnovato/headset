@@ -74,9 +74,9 @@ export function rotasProdutos(db: DB, cache: Cache) {
   const publico = (p: typeof products.$inferSelect) => ({ ...p });
 
   /* Busca por nome, cor, tipo, conexão ou descrição, sem depender de acento (o LIKE do SQLite não acha "lilas" em "Lilás").
-     Todas as palavras precisam aparecer; "on-ear" é uma só, senão traria os over-ear. O catálogo é pequeno, e o resultado fica no cache. */
+     Todas as palavras precisam aparecer; "on-ear" é uma só, com hífen ou com espaço, senão traria os over-ear. O catálogo é pequeno, e o resultado fica no cache. */
   const idsDaBusca = (q: string) => {
-    const palavras = q.split(/\s+/).map(paraBusca).filter(Boolean);
+    const palavras = q.replace(/\b(on|in|over)\s+ear\b/gi, "$1-ear").split(/\s+/).map(paraBusca).filter(Boolean);
     if (!palavras.length) return [];
     return db
       .select({ id: products.id, name: products.name, color: products.color, type: products.type, connection: products.connection, description: products.description })
