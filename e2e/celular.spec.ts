@@ -473,9 +473,48 @@ test("com o e-mail já cadastrado, o aviso leva a Entrar e mantém a volta, só 
   await expect(page).toHaveURL(/\/entrar\?voltar=%2Fcheckout$/);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByText("Entre para finalizar sua compra")).toBeVisible();
-  /* O e-mail digitado vem junto, e o foco vai ao conteúdo da tela nova */
+  /* O e-mail digitado vem junto; a senha, não, e o foco vai a ela (#88) */
   await expect(page.locator('[name="email"]')).toHaveValue("cliente@headset.dev");
-  await expect(page.locator("#conteudo")).toBeFocused();
+  const senha = page.locator('[name="password"]');
+  await expect(senha).toHaveValue("");
+  await expect(senha).toBeFocused();
+});
+
+/* Pelos links do fim da tela, nos dois sentidos, e pelo Voltar do navegador */
+test("trocar entre Criar conta e Entrar leva o e-mail, mas não a senha, só com o teclado, a 320 px (#88)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/cadastro?voltar=%2Fcheckout");
+  const [email, senha] = [page.locator('[name="email"]'), page.locator('[name="password"]')];
+  const fim = page.locator("#conteudo p.text-center");
+  await digitarNoCampo(page, "name", "Cliente de Teste");
+  await digitarNoCampo(page, "email", "cliente@empresa.test");
+  await digitarNoCampo(page, "password", "senhaDeTeste1");
+
+  await tabAte(page, fim.getByRole("link", { name: "Entrar" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  await expect(page).toHaveURL(/\/entrar\?voltar=%2Fcheckout$/);
+  await expect(email).toHaveValue("cliente@empresa.test");
+  await expect(senha).toHaveValue("");
+  await expect(senha).toBeFocused();
+  const [alvo, topo] = [(await senha.boundingBox())!, (await page.locator("#root > header.topo").boundingBox())!];
+  expect(alvo.y, "o cabeçalho preso não cobre a Senha").toBeGreaterThanOrEqual(topo.y + topo.height);
+  expect(alvo.y + alvo.height).toBeLessThanOrEqual(568);
+  await semRolagemLateral(page);
+  expect(await violacoes(page)).toEqual([]);
+
+  await page.keyboard.type("outraSenha2");
+  await tabAte(page, fim.getByRole("link", { name: "Criar conta" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Criar conta" })).toBeVisible();
+  await expect(page).toHaveURL(/\/cadastro\?voltar=%2Fcheckout$/);
+  await expect(email).toHaveValue("cliente@empresa.test");
+  await expect(senha).toHaveValue("");
+
+  await senha.fill("senhaDeTeste1");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  await expect(senha).toHaveValue("");
 });
 
 /* O foco vai à Senha, com o texto selecionado, e o aviso a descreve, sem marcá-la como errada (#77). A resposta é simulada, para não

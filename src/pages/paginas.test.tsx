@@ -301,5 +301,19 @@ describe("entrar e criar conta: foco no primeiro campo com erro (#77)", () => {
     await screen.findByText("Erro interno.");
     expect(screen.queryByRole("link", { name: "Entrar na sua conta" })).toBeNull();
   });
+
+  it("ao trocar de tela, a senha fica vazia e o e-mail continua; em Entrar, o foco vai à Senha só com o e-mail pronto (#88)", () => {
+    montar("/cadastro", <Entrar modo="cadastro" />, <Route path="/entrar" element={<Entrar />} />);
+    fireEvent.click(screen.getByRole("link", { name: "Entrar" }));
+    expect(document.activeElement).not.toBe(campo("password"));
+    fireEvent.click(screen.getByRole("link", { name: "Criar conta" }));
+    preencher({ email: usuario.email, password: "senha1234" });
+    fireEvent.click(screen.getByRole("link", { name: "Entrar" }));
+    expect([campo("email").value, campo("password").value]).toEqual([usuario.email, ""]);
+    expect(document.activeElement).toBe(campo("password"));
+    preencher({ password: "senha5678" });
+    fireEvent.click(screen.getByRole("link", { name: "Criar conta" }));
+    expect([campo("email").value, campo("password").value]).toEqual([usuario.email, ""]);
+  });
 });
 /* fim de paginas.test.tsx */

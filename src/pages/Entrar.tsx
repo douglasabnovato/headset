@@ -32,7 +32,12 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
     document.title = `${cadastro ? "Criar conta" : "Entrar"} · Headset Store`;
     setErros({});
     setGeral("");
+    setRecusado(false);
     setJaTemConta(false);
+    /* A senha de uma tela quase nunca serve na outra; o e-mail continua. Com ele pronto, em Entrar só falta a Senha (#88) */
+    setF((antes) => ({ ...antes, password: "" }));
+    const campo = (nome: string) => form.current?.querySelector<HTMLInputElement>(`[name='${nome}']`);
+    if (!cadastro && campo("email")?.value) campo("password")?.focus();
   }, [cadastro]);
 
   useEffect(() => {
