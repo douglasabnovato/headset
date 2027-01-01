@@ -555,6 +555,35 @@ test("sem conexão ao entrar, o foco continua no botão (#77)", async ({ page })
   await expect(senha).toHaveAccessibleDescription("");
 });
 
+/* A letra maior do navegador muda o rem, como aqui. A Verdana é larga: o resultado não pode depender da fonte do sistema (#90) */
+for (const [largura, fonte, linhas] of [[320, "", 2], [320, "Verdana, 'DejaVu Sans'", 2], [375, "", 1]] as const) {
+  test(`com a letra a 200% em ${largura} px${fonte && ", com fonte larga"}, o logotipo e o menu cabem na tela (#90)`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: 812 });
+    await page.goto("/entrar");
+    const topo = page.locator("#root > header.topo");
+    await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+    await page.addStyleTag({ content: `html { font-size: 200% } ${fonte && `* { font-family: ${fonte} !important }`}` });
+    await semRolagemLateral(page);
+    const logo = topo.getByRole("link", { name: /^Headset\s?store$/ });
+    const menu = topo.getByRole("button", { name: "Abrir menu" });
+    for (const alvo of [logo, menu]) {
+      const caixa = (await alvo.boundingBox())!;
+      expect(caixa.x).toBeGreaterThanOrEqual(0);
+      expect(caixa.x + caixa.width).toBeLessThanOrEqual(largura);
+    }
+    /* O nome quebra só quando não cabe, e só antes de "store" */
+    const altura = await logo.evaluate((a) => (a.clientHeight - 14) / parseFloat(getComputedStyle(a).lineHeight));
+    expect(Math.round(altura), "linhas do logotipo").toBe(linhas);
+    const recuo = (await logo.locator(".marca__store").boundingBox())!.x - (await logo.boundingBox())!.x;
+    expect(recuo < 10, "o store começa a linha de baixo").toBe(linhas === 2);
+    await menu.click();
+    await expect(topo.getByRole("button", { name: "Fechar menu" })).toBeVisible();
+    await semRolagemLateral(page);
+    await logo.click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+}
+
 /* Cabeçalho: todo alvo com pelo menos 44 px de altura, nas rotas principais, nos 2 temas, com o menu aberto no celular (#64).
    A altura do cabeçalho no desktop fica em até 65 px: era 57, e a Decisão LIDER D10 pede o ok do responsável acima de +8 px */
 async function alvosDoCabecalho(page: Page, largura: number) {
