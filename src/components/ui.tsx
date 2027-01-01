@@ -27,10 +27,10 @@ export function Vazio({ titulo, texto, acao }: { titulo: string; texto?: string;
   );
 }
 
-type CampoProps = InputHTMLAttributes<HTMLInputElement> & { rotulo: string; erro?: string; ajuda?: string; carregando?: boolean; nome: string };
+type CampoProps = InputHTMLAttributes<HTMLInputElement> & { rotulo: string; erro?: string; ajuda?: string; carregando?: boolean; nome: string; aviso?: string };
 
-/* Campo com rótulo, ajuda e mensagem de erro ligadas por aria-describedby. */
-export function Campo({ rotulo, erro, ajuda, carregando, nome, className = "", ...resto }: CampoProps) {
+/* Campo com rótulo, ajuda e mensagem de erro ligadas por aria-describedby. `aviso` é o id de um texto de fora que também o descreve. */
+export function Campo({ rotulo, erro, ajuda, carregando, nome, aviso, className = "", ...resto }: CampoProps) {
   const id = useId();
   const idErro = `${id}-erro`;
   const idAjuda = `${id}-ajuda`;
@@ -38,7 +38,7 @@ export function Campo({ rotulo, erro, ajuda, carregando, nome, className = "", .
     <div className={`campo ${className}`}>
       <label htmlFor={id} className="form-label">{rotulo}</label>
       <div className="position-relative">
-        <input id={id} name={nome} className={`form-control ${erro ? "is-invalid" : ""}`} aria-invalid={!!erro} aria-describedby={[erro ? idErro : "", ajuda ? idAjuda : ""].filter(Boolean).join(" ") || undefined} aria-busy={carregando || undefined} {...resto} />
+        <input id={id} name={nome} className={`form-control ${erro ? "is-invalid" : ""}`} aria-invalid={!!erro} aria-describedby={[aviso ?? "", erro ? idErro : "", ajuda ? idAjuda : ""].filter(Boolean).join(" ") || undefined} aria-busy={carregando || undefined} {...resto} />
         {carregando && <span className="spinner-border spinner-border-sm campo__giro" role="status"><span className="visually-hidden">Buscando…</span></span>}
       </div>
       {ajuda && !erro && <div id={idAjuda} className="form-text">{ajuda}</div>}
