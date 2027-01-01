@@ -716,3 +716,23 @@ test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 99
     }
   }
 });
+
+/* A troca de página usava a rolagem suave: abrir o menu no meio dela deixava a página nova fora do topo, e o teste da sacola falhava de vez em quando */
+test("a página nova já começa no topo, sem rolar até lá", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 812 });
+  await page.goto("/");
+  await expect(page.locator(".produto-card").first()).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+  await page.evaluate(() => {
+    const paradas: number[] = [];
+    (window as unknown as { paradas: number[] }).paradas = paradas;
+    window.addEventListener("scroll", () => { if (window.location.pathname !== "/") paradas.push(Math.round(window.scrollY)); });
+  });
+  await page.locator(".produto-card a").nth(6).evaluate((link: HTMLElement) => link.click());
+  await page.waitForURL(/produto/);
+  await expect(page.locator(".display-6")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const noCaminho = await page.evaluate(() => (window as unknown as { paradas: number[] }).paradas.filter((y) => y > 0));
+  expect(noCaminho, "posições entre o ponto de saída e o topo").toEqual([]);
+});

@@ -27,7 +27,8 @@ const Relatorios = lazy(() => import("./pages/admin/Relatorios"));
 function AoTrocarDePagina() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    /* "instant": com a rolagem suave do Bootstrap, abrir o menu no meio da animação deixava a página nova fora do topo */
+    window.scrollTo({ top: 0, behavior: "instant" });
     document.getElementById("conteudo")?.focus({ preventScroll: true });
   }, [pathname]);
   return null;
