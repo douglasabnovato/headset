@@ -24,9 +24,9 @@ export default function Carrinho() {
   if (!itens.length) return <Vazio titulo="Seu carrinho está vazio" texto="Que tal escolher um headphone?" acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
 
   return (
-    <div className="row g-4">
+    <div className="row g-4 compra">
       <section className="col-lg-8" aria-labelledby="carrinho-titulo">
-        <div className="d-flex justify-content-between align-items-center mb-3">
+        <div className="d-flex flex-wrap column-gap-3 justify-content-between align-items-center mb-3">
           <h1 id="carrinho-titulo" className="h3 mb-0" ref={titulo} tabIndex={-1}>Carrinho</h1>
           <button type="button" className="btn btn-link text-danger" onClick={esvaziar}>Esvaziar carrinho</button>
         </div>

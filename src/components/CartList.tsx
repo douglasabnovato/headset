@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import type { Cotacao } from "../api/client";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
-import { moeda } from "../lib/format";
+import { moeda, moedaQueQuebra } from "../lib/format";
 import { Quantidade } from "./ui";
 
 /* Itens do carrinho. */
@@ -32,7 +32,7 @@ export default function CartList({ cotacao, compacta = false }: { cotacao: Cotac
               </div>
             </div>
             {/* O rótulo oculto diz ao leitor de tela o que é esse valor; na tela, a posição explica (#51) */}
-            <strong className="lista-carrinho__preco text-nowrap"><span className="visually-hidden">Total do item: </span>{moeda(p.priceCents * quantidade)}</strong>
+            <strong className="lista-carrinho__preco"><span className="visually-hidden">Total do item: </span>{moedaQueQuebra(p.priceCents * quantidade)}</strong>
           </li>
         );
       })}
@@ -45,9 +45,9 @@ export function Resumo({ cotacao, carregando }: { cotacao: Cotacao | null; carre
   return (
     <>
       <dl className="resumo mb-0" aria-busy={carregando}>
-        <div><dt>Subtotal</dt><dd>{cotacao ? moeda(cotacao.subtotalCents) : "—"}</dd></div>
-        <div><dt>Frete</dt><dd>{cotacao ? (cotacao.shippingCents ? moeda(cotacao.shippingCents) : "Grátis") : "—"}</dd></div>
-        <div className="resumo__total"><dt>Total</dt><dd>{cotacao ? moeda(cotacao.totalCents) : "—"}</dd></div>
+        <div><dt>Subtotal</dt><dd>{cotacao ? moedaQueQuebra(cotacao.subtotalCents) : "—"}</dd></div>
+        <div><dt>Frete</dt><dd>{cotacao ? (cotacao.shippingCents ? moedaQueQuebra(cotacao.shippingCents) : "Grátis") : "—"}</dd></div>
+        <div className="resumo__total"><dt>Total</dt><dd>{cotacao ? moedaQueQuebra(cotacao.totalCents) : "—"}</dd></div>
       </dl>
       {cotacao && cotacao.shippingCents > 0 && <p className="small text-body-secondary mt-2 mb-0">Faltam {moeda(29900 - cotacao.subtotalCents)} para frete grátis.</p>}
       {/* Região viva sempre montada, só com o texto trocado: o leitor de tela anuncia a mudança (#36) */}

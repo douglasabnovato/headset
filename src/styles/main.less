@@ -310,6 +310,18 @@ body {
 }
 
 // Carrinho e checkout
+/* Com a letra maior, nada se espreme ao lado do outro (#102): o resumo e a sacola descem para baixo da lista, e o campo que não cabe na linha desce
+   também. As larguras mínimas são em rem e menores que as colunas de hoje: com a letra normal, nada muda. O recuo em vw só vale com letra maior */
+.compra {
+  > *, fieldset .row > * { flex-grow: 1; }
+  > aside { min-width: ~"min(100%, 15rem)"; }
+  fieldset .row > * { min-width: ~"min(100%, 7rem)"; }
+  fieldset .row > .col-md-2 { min-width: ~"min(100%, 5rem)"; }
+  fieldset .row > .col-md-4 { min-width: ~"min(100%, 10rem)"; }
+  .card-body, .alert { padding-inline: ~"min(1rem, 5vw)"; }
+  .alert { overflow-wrap: break-word; }
+  .btn-link { padding-inline: ~"min(var(--bs-btn-padding-x), 12px)"; }
+}
 .lista-carrinho__item {
   display: flex;
   gap: 1rem;
@@ -356,9 +368,10 @@ body {
 /* Alvo de toque de 44 px também em Desejos, "Comprar de novo" e na tabela do admin */
 .lista-desejos .btn, .comprar-de-novo, .tabela-admin .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .resumo {
-  div { display: flex; justify-content: space-between; margin-bottom: 0.4rem; }
+  /* O valor desce para a linha de baixo quando encostaria no nome (#102) */
+  div { display: flex; flex-wrap: wrap; column-gap: 1rem; justify-content: space-between; margin-bottom: 0.4rem; }
   dt { font-weight: 400; }
-  dd { margin: 0; }
+  dd { margin: 0 0 0 auto; text-align: end; }
   &__total { font-size: 1.2rem; font-weight: 700; border-top: 1px solid var(--bs-border-color-translucent); padding-top: 0.6rem; }
 }
 .resumo-card.sticky-lg-top { top: 90px; }
