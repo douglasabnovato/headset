@@ -328,7 +328,7 @@ fieldset.card legend { float: none; width: auto; }
 .esqueleto--imagem { aspect-ratio: 1; width: 100%; max-width: 420px; margin-inline: auto; background: transparent; }
 .produto__texto-carregando { min-height: 24rem; }
 .carregando { display: flex; gap: 0.5rem; align-items: center; justify-content: center; padding: 3rem 0; color: var(--bs-secondary-color); }
-.vazio { text-align: center; padding: 3rem 1rem; &__icone { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; } }
+.vazio { text-align: center; padding: 3rem 1rem; .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; &[aria-disabled="true"] { cursor: progress; } } &__icone { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; } }
 .avisos {
   position: fixed;
   right: 1rem;

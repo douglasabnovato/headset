@@ -28,7 +28,7 @@ test("avisa a falha de rede e recupera com Tentar de novo", async ({ page }) => 
   await page.route(LISTAGEM, (rota) => (falhar ? rota.abort("connectionrefused") : rota.continue()));
   await page.goto("/");
   await expect(page.getByText("Não foi possível carregar o catálogo")).toBeVisible();
-  await expect(page.getByText(/Sem conexão com o servidor/)).toBeVisible();
+  await expect(page.getByText(/Não conseguimos falar com a loja agora/)).toBeVisible();
   await expect(page.locator(".produto-card")).toHaveCount(0);
 
   falhar = false;
@@ -67,4 +67,43 @@ test("o pedido sem conexão não aparece como perdido, a 375 px (#75)", async ({
   await expect(page.getByRole("heading", { name: "Pedido não encontrado" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
 });
+/* Só com o teclado, a 320 px: o botão não some, o foco não se perde, e ele tem 44 px (#78) */
+for (const [caminho, rotaApi, titulo, json] of [
+  ["/pedidos", "**/api/orders", "Você ainda não fez pedidos", { orders: [] }],
+  ["/pedidos/1", "**/api/orders/1", "Pedido não encontrado", null],
+] as const) {
+  test(`em ${caminho}, Tentar de novo mantém o lugar de quem usa o teclado (#78)`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 812 });
+    await page.route("**/api/auth/me", (rota) => rota.fulfill({ json: { user: { id: 7, name: "Ana Lima", email: "ana@empresa.test", role: "customer" } } }));
+    let liberar: () => void = () => {};
+    let falhar = true;
+    let espera = Promise.resolve();
+    await page.route(rotaApi, async (rota) => {
+      await espera;
+      if (falhar) return rota.abort("connectionrefused");
+      return json ? rota.fulfill({ json }) : rota.fulfill({ status: 404, json: { error: "Pedido não encontrado." } });
+    });
+    await page.goto(caminho);
+    const botao = page.locator("#conteudo").getByRole("button");
+    await expect(botao).toHaveText("Tentar de novo");
+    for (const b of await page.locator(".vazio .btn").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (let i = 0; i < 20 && !(await botao.evaluate((b) => b === document.activeElement)); i += 1) await page.keyboard.press("Tab");
+
+    for (const ultima of [false, true]) {
+      espera = new Promise((resolve) => (liberar = resolve));
+      falhar = !ultima;
+      await page.keyboard.press("Enter");
+      await expect(botao).toHaveText("Carregando…");
+      await expect(botao).toBeFocused();
+      await expect(botao).toHaveAttribute("aria-disabled", "true");
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(violations.map((v) => v.id)).toEqual([]);
+      liberar();
+      if (ultima) break;
+      await expect(botao).toHaveText("Tentar de novo");
+      await expect(botao).toBeFocused();
+    }
+    await expect(page.getByRole("heading", { name: titulo })).toBeFocused();
+  });
+}
 /* fim de falhas.spec.ts */

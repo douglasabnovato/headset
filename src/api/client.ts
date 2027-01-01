@@ -82,7 +82,7 @@ export async function api<T>(caminho: string, opcoes: RequestInit & { json?: unk
       ...resto,
     });
   } catch {
-    throw new ApiError(0, "Sem conexão com o servidor. Verifique se a API está rodando.");
+    throw new ApiError(0, "Não conseguimos falar com a loja agora. Confira a sua internet e tente de novo.");
   }
   if (resp.status === 204) return undefined as T;
   const dados = await resp.json().catch(() => ({}));

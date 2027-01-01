@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Pedido } from "../api/client";
 import { useApi } from "../hooks/useApi";
+import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import { data, moeda, STATUS } from "../lib/format";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
@@ -27,18 +28,31 @@ function ComprarDeNovo({ pedido }: { pedido: Pedido }) {
   );
 }
 
+/* Enquanto tenta, o botão fica na tela com aria-disabled: o atributo disabled tiraria o foco dele, e a cor
+   de desativado deixaria o "Carregando…" difícil de ler (#78). */
+function TentarDeNovo({ tentando, tentar, botao }: Pick<ReturnType<typeof useNovaTentativa>, "tentando" | "tentar" | "botao">) {
+  return (
+    <button type="button" ref={botao} className="btn btn-primary" aria-disabled={tentando} onClick={tentar}>
+      {tentando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
+      {tentando ? "Carregando…" : "Tentar de novo"}
+    </button>
+  );
+}
+
 /* Lista de pedidos. */
 export function Pedidos() {
-  const { dados, erro, carregando, recarregar } = useApi<{ orders: Pedido[] }>("/orders");
+  const busca = useApi<{ orders: Pedido[] }>("/orders");
+  const { dados, carregando } = busca;
+  const { falha, titulo, ...tentativa } = useNovaTentativa(busca, "/orders");
   useEffect(() => {
     document.title = "Meus pedidos · Headset Store";
   }, []);
+  if (falha) return <Vazio titulo="Não foi possível carregar seus pedidos" texto={falha.message} acao={<TentarDeNovo {...tentativa} />} />;
   if (carregando) return <Carregando texto="Carregando seus pedidos…" />;
-  if (erro) return <Vazio titulo="Não foi possível carregar seus pedidos" texto={erro.message} acao={<button className="btn btn-primary" onClick={recarregar}>Tentar de novo</button>} />;
-  if (!dados?.orders.length) return <Vazio titulo="Você ainda não fez pedidos" acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
+  if (!dados?.orders.length) return <Vazio tituloRef={titulo} titulo="Você ainda não fez pedidos" acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
   return (
     <section aria-labelledby="pedidos-titulo">
-      <h1 id="pedidos-titulo" className="h3 mb-3">Meus pedidos</h1>
+      <h1 id="pedidos-titulo" className="h3 mb-3" ref={titulo} tabIndex={-1}>Meus pedidos</h1>
       <ul className="list-unstyled d-grid gap-3">
         {dados.orders.map((o) => (
           <li key={o.id} className="card pedido-card">
@@ -62,18 +76,20 @@ export function Pedidos() {
 /* Detalhe de um pedido. */
 export function PedidoDetalhe() {
   const { id } = useParams();
-  const { dados, erro, carregando, recarregar } = useApi<{ order: Pedido }>(`/orders/${id}`);
+  const busca = useApi<{ order: Pedido }>(`/orders/${id}`);
+  const { dados, carregando } = busca;
+  const { falha, titulo, ...tentativa } = useNovaTentativa(busca, `/orders/${id}`);
   const o = dados?.order;
   useEffect(() => {
     document.title = `Pedido #${id} · Headset Store`;
   }, [id]);
-  if (carregando) return <Carregando texto="Carregando pedido…" />;
-  if (erro?.status === 404) return <Vazio titulo="Pedido não encontrado" texto="Confira o número em Meus pedidos." acao={<Link to="/pedidos" className="btn btn-primary">Meus pedidos</Link>} />;
+  if (carregando && !falha) return <Carregando texto="Carregando pedido…" />;
+  if (falha?.status === 404) return <Vazio tituloRef={titulo} titulo="Pedido não encontrado" texto="Confira o número em Meus pedidos." acao={<Link to="/pedidos" className="btn btn-primary">Meus pedidos</Link>} />;
   /* Sem conexão ou com erro na API, o pedido pode existir: a tela não diz que ele sumiu (#75) */
-  if (erro || !o) return (
-    <Vazio titulo="Não foi possível carregar o pedido" texto={erro?.message} acao={
+  if (falha || !o) return (
+    <Vazio titulo="Não foi possível carregar o pedido" texto={falha?.message} acao={
       <div className="d-flex flex-wrap justify-content-center gap-2">
-        <button type="button" className="btn btn-primary" onClick={recarregar}>Tentar de novo</button>
+        <TentarDeNovo {...tentativa} />
         <Link to="/pedidos" className="btn btn-outline-primary">Meus pedidos</Link>
       </div>
     } />
@@ -82,7 +98,7 @@ export function PedidoDetalhe() {
     <section aria-labelledby="pedido-titulo">
       <Link to="/pedidos" className="d-inline-block mb-2">← Meus pedidos</Link>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 id="pedido-titulo" className="h3 mb-0">Pedido #{o.id}</h1>
+        <h1 id="pedido-titulo" className="h3 mb-0" ref={titulo} tabIndex={-1}>Pedido #{o.id}</h1>
         <span className={`badge fs-6 text-bg-${STATUS[o.status].cor}`}>{STATUS[o.status].rotulo}</span>
       </div>
       <p className="text-body-secondary">Feito em {data(o.createdAt)}</p>
