@@ -77,7 +77,7 @@ export default function Home() {
         {falha && <Vazio titulo="Não foi possível carregar o catálogo" texto={falha.message} acao={<TentarDeNovo {...tentativa} />} />}
         {dados && !falha && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto="Tente outra palavra ou remova algum filtro." acao={<button className="btn btn-primary" onClick={() => setParams({})}>Limpar filtros</button>} />}
         {dados && !falha && dados.items.length > 0 && (
-          <>
+          <div className="vitrine-lista">
             <p className="text-body-secondary small">{dados.total} {dados.total === 1 ? "produto" : "produtos"}</p>
             <ul className={`row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 list-unstyled ${carregando ? "opacity-50" : ""}`} aria-busy={carregando}>
               {dados.items.map((p) => <li key={p.id} className="col"><ProductCard produto={p} /></li>)}
@@ -93,7 +93,7 @@ export default function Home() {
                 </ul>
               </nav>
             )}
-          </>
+          </div>
         )}
       </section>
     </>

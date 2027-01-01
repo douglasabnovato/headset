@@ -36,10 +36,14 @@ export default function Relatorios() {
           {estados.carregando && <Carregando />}
           {estados.erro && <Vazio titulo="Erro" texto={estados.erro.message} />}
           {estados.dados && (
-            <table className="table table-sm align-middle mb-0">
-              <thead><tr><th scope="col">UF</th><th scope="col">Pedidos</th><th scope="col" className="text-end">Total</th><th scope="col" className="w-50"><span className="visually-hidden">Proporção</span></th></tr></thead>
-              <tbody>{estados.dados.rows.map((r) => <tr key={r.state}><th scope="row">{r.state}</th><td>{r.orders}</td><td className="text-end text-nowrap">{moeda(r.totalCents)}</td><td><Barra valor={r.totalCents} max={maxE} /></td></tr>)}</tbody>
-            </table>
+            /* Com a letra a 200% no celular, a tabela rola dentro da caixa; o foco deixa rolar com as setas. O position-relative prende
+               na caixa o "Proporção" escondido, que alargava a página (#90) */
+            <div className="table-responsive position-relative" role="region" aria-label="Tabela de vendas por estado" tabIndex={0}>
+              <table className="table table-sm align-middle mb-0">
+                <thead><tr><th scope="col">UF</th><th scope="col">Pedidos</th><th scope="col" className="text-end">Total</th><th scope="col" className="w-50"><span className="visually-hidden">Proporção</span></th></tr></thead>
+                <tbody>{estados.dados.rows.map((r) => <tr key={r.state}><th scope="row">{r.state}</th><td>{r.orders}</td><td className="text-end text-nowrap">{moeda(r.totalCents)}</td><td><Barra valor={r.totalCents} max={maxE} /></td></tr>)}</tbody>
+              </table>
+            </div>
           )}
         </div></div></div>
         <div className="col-lg-6"><div className="card h-100"><div className="card-body">
@@ -50,7 +54,7 @@ export default function Relatorios() {
             <ol className="list-unstyled d-grid gap-3 mb-0">
               {clientes.dados.rows.map((c, i) => (
                 <li key={c.id}>
-                  <div className="d-flex justify-content-between gap-2"><span><strong>{i + 1}. {c.name}</strong> <span className="small text-body-secondary">{c.state ?? "—"} · {c.orders} {c.orders === 1 ? "pedido" : "pedidos"}</span></span><strong className="text-nowrap">{moeda(c.totalCents)}</strong></div>
+                  <div className="d-flex flex-wrap justify-content-between column-gap-2"><span className="cliente__nome"><strong>{i + 1}. {c.name}</strong> <span className="small text-body-secondary">{c.state ?? "—"} · {c.orders} {c.orders === 1 ? "pedido" : "pedidos"}</span></span><strong className="cliente__total">{moeda(c.totalCents)}</strong></div>
                   <Barra valor={c.totalCents} max={maxC} />
                 </li>
               ))}

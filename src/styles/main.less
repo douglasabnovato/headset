@@ -98,6 +98,8 @@ body {
   border: 0;
   border-radius: @raio-lg;
   padding: 0.85rem 1.6rem;
+  /* A 320 px, 16vw - 1.6rem são os mesmos 25,6 px; com a letra maior, a borda encolhe para "Adicionar" não partir (#90) */
+  padding-inline: ~"clamp(0.25rem, 16vw - 1.6rem, 1.6rem)";
   box-shadow: 0 var(--profundidade) 0 darken(@marca, 18%), 0 12px 20px -6px fade(@marca, 50%);
   transform: translateY(0);
   transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.2s;
@@ -162,6 +164,18 @@ body {
   /* No menu recolhido, o "Sair" (um .btn, de texto centrado) ocupa a largura do menu e alinha o texto à esquerda, como os links vizinhos (reconferência de UX/UI do #65) */
   @media (max-width: 1199.98px) { button.nav-link { width: 100%; text-align: start; } }
 }
+/* No computador, com a letra a 200%, o cabeçalho não cabe numa linha (#90): os links descem e quebram entre si.
+   O limite em rem acompanha a letra: a 1200 px com a letra normal são 75rem (74 com a barra de rolagem), e nada muda */
+.topo { container: topo / inline-size; }
+@media (min-width: 1200px) {
+  @container topo (max-width: 73rem) {
+    .topo .container { flex-wrap: wrap; }
+    /* A busca fica ao lado do logotipo, e os links, embaixo: o cabeçalho é preso no topo, e cada linha a mais cobre a página */
+    .topo .navbar-collapse { display: contents !important; }
+    .topo .busca { flex-basis: 15rem; max-width: 22rem; }
+    .topo .navbar-nav { flex-wrap: wrap; justify-content: flex-end; }
+  }
+}
 #conteudo:focus { outline: none; }
 /* O rodapé começa abaixo da dobra: quando o conteúdo chega da API, ele desce fora da tela e não conta no CLS (#32) */
 #conteudo { min-height: 100vh; }
@@ -175,12 +189,14 @@ body {
   align-items: center;
   background: var(--hs-destaque);
   border-radius: 24px;
-  padding: clamp(1.5rem, 4vw, 3rem);
+  /* A 320 px, 7.5vw são os mesmos 24 px de 1.5rem; com a letra maior, a borda não toma o lugar do texto (#90) */
+  padding: clamp(min(1.5rem, 7.5vw), 4vw, 3rem);
   box-shadow: 0 24px 28px 9px fade(#b3c1d9, 33%);
   [data-bs-theme="dark"] & { box-shadow: var(--hs-sombra); }
   &__imagem img { width: 100%; height: auto; max-width: 320px; margin-inline: auto; display: block; filter: drop-shadow(0 20px 20px rgba(0, 0, 0, 0.18)); }
   &__titulo { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; margin: 0.75rem 0; small { font-weight: 500; color: var(--bs-secondary-color); } }
   &__oferta { color: var(--bs-secondary-color); }
+  &__detalhes { overflow-wrap: anywhere; }
   /* Altura parecida com a do texto do destaque, para a página não pular quando a API responde */
   &__detalhes--carregando { min-height: 18rem; display: flex; align-items: center; justify-content: center; }
   &__acoes { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
@@ -197,7 +213,9 @@ body {
 }
 .badge-frete { background: @verde-escuro; color: #fff; }
 .preco-de { color: var(--bs-secondary-color); text-decoration: line-through; margin: 0; }
-.preco-por { font-size: 2.2rem; font-weight: 700; margin: 0 0 0.25rem; }
+/* 12vw: o preço inteiro numa linha a 320 px também com a letra a 200%. A partir de 768 px, a foto fica ao lado, e sobra menos: 7vw.
+   Com a letra normal, valem os 2.2rem (#90) */
+.preco-por { @media (min-width: 768px) { font-size: min(2.2rem, 7vw); } font-size: min(2.2rem, 12vw); font-weight: 700; margin: 0 0 0.25rem; }
 .estoque {
   display: flex;
   align-items: center;
@@ -209,6 +227,27 @@ body {
 }
 
 // Catálogo
+/* Com a letra maior, menos colunas: "R$ 1.099,00" na Poppins pede uns 7rem por cartão, mais a borda (#90). Com a letra normal, a lista
+   tem 18rem ou mais a 320 px e 43rem ou mais a partir de 768 px, e nada daqui se aplica */
+.vitrine-lista { container: vitrine / inline-size; }
+.cartao-letra-grande() {
+  .card-body { padding-inline: 0.5rem; }
+  .badge { white-space: normal; }
+  /* O preço antigo na linha de cima, como no celular: entre ele e o novo não há espaço onde quebrar */
+  s { display: block; }
+  /* O preço só parte se for mais largo que o cartão inteiro: cortado, não dava para ler */
+  .produto-card__preco, s { white-space: normal; overflow-wrap: anywhere; }
+}
+@container vitrine (max-width: 40rem) {
+  @media (min-width: 768px) { .vitrine-lista .produto-card { .cartao-letra-grande(); } .vitrine-lista .col { width: 33.333%; } }
+}
+@container vitrine (max-width: 27rem) {
+  @media (min-width: 768px) { .vitrine-lista .col { width: 50%; } }
+}
+@container vitrine (max-width: 17rem) {
+  .vitrine-lista .produto-card { .cartao-letra-grande(); }
+  .vitrine-lista .col { width: 100%; }
+}
 .filtros .form-select { min-width: 150px; }
 /* A barra de filtros da home com 44 px de altura, o alvo de toque da casa (#63). Antes, form-select-sm e btn-sm, com cerca de 31 px.
    Só dentro de .filtros, sem regra global em .form-select ou .btn */
@@ -326,6 +365,9 @@ fieldset.card legend { float: none; width: auto; }
   box-shadow: var(--hs-sombra);
   &::backdrop { background: rgba(0, 0, 0, 0.45); }
 }
+/* O nome ocupa o que sobra ao lado do total; com a letra maior, o total desce (#90) */
+.cliente__nome { flex: 1 1 6rem; min-width: 0; }
+.cliente__nome, .cliente__total { overflow-wrap: anywhere; }
 .barra { height: 10px; background: var(--bs-secondary-bg); border-radius: 999px; overflow: hidden; span { display: block; height: 100%; background: var(--bs-primary); border-radius: 999px; } }
 
 // Estados

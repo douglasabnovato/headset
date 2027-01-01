@@ -54,7 +54,7 @@ export default function AdminProdutos() {
     <section aria-labelledby="adm-titulo">
       <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
         <h1 id="adm-titulo" className="h3 mb-0" ref={titulo} tabIndex={-1}>Produtos</h1>
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-2">
           <Link to="/admin/relatorios" className="btn btn-outline-primary">Relatórios</Link>
           <Link to="/admin/produtos/novo" className="btn btn-primary">+ Novo produto</Link>
         </div>
