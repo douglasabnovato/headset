@@ -138,6 +138,12 @@ body {
   &__store { color: var(--bs-link-color); font-weight: 500; margin-left: 2px; }
 }
 .busca { max-width: 440px; }
+/* Com a letra grande no celular, o "Buscar" desce de linha: ao lado dele, o campo mostrava uma letra só. Com a letra normal, a 320 px, cabem os dois */
+@media (max-width: 1199.98px) {
+  /* O menu aberto não pode crescer com o campo: sem isto, ele passava da tela */
+  .topo .navbar-collapse { min-width: 0; max-width: 100%; }
+  .busca, .busca-admin { flex-wrap: wrap; gap: 0.5rem; > .form-control { flex: 1 1 10rem; width: auto; min-width: 0; } }
+}
 /* Menu recolhido até 1199 px (navbar-expand-xl, #55): com o admin logado, o cabeçalho tem 3 links a mais e, entre 992 e 1199 px,
    não cabia numa linha; a busca encolhia a 26 px. A 1200 px ou mais, a margem da busca passa de 24 para 8 px (mx-xl-2), e o texto
    de exemplo fica "Modelo, cor ou tipo" (153 px na Poppins), que cabe nos 160 px úteis com o admin logado; o antigo, "Buscar por
