@@ -6,15 +6,19 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CONEXOES, TIPOS, type Produto as P } from "../api/client";
 import { useApi } from "../hooks/useApi";
+import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import { moedaQueQuebra } from "../lib/format";
 import { retrato, useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
-import { Carregando, Quantidade, Vazio } from "../components/ui";
+import { Carregando, Quantidade, TentarDeNovo, Vazio } from "../components/ui";
 
 /* Página do produto. */
 export default function Produto() {
   const { slug } = useParams();
-  const { dados, erro, carregando } = useApi<{ product: P }>(`/products/${slug}`);
+  const caminho = `/products/${slug}`;
+  const busca = useApi<{ product: P }>(caminho);
+  const { dados, carregando } = busca;
+  const { falha, titulo, ...tentativa } = useNovaTentativa(busca, caminho);
   const { adicionar, alternarDesejo, ehDesejo, itens } = useCart();
   const avisar = useToast();
   const [qtd, setQtd] = useState(1);
@@ -24,8 +28,17 @@ export default function Produto() {
     if (p) document.title = `${p.name} ${p.color} · Headset Store`;
   }, [p]);
 
-  if (carregando) return <ProdutoCarregando />;
-  if (erro || !p) return <Vazio titulo={erro?.status === 404 ? "Produto não encontrado" : "Não foi possível carregar"} texto={erro?.message} acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
+  if (carregando && !falha) return <ProdutoCarregando />;
+  if (falha?.status === 404) return <Vazio tituloRef={titulo} titulo="Produto não encontrado" texto={falha.message} acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
+  /* Sem conexão ou com erro na API, o produto pode existir: dá para tentar de novo daqui (#104) */
+  if (falha || !p) return (
+    <Vazio titulo="Não foi possível carregar o produto" texto={falha?.message} acao={
+      <div className="d-flex flex-wrap justify-content-center gap-2">
+        <TentarDeNovo {...tentativa} />
+        <Link to="/" className="btn btn-outline-primary">Ver catálogo</Link>
+      </div>
+    } />
+  );
 
   const noCarrinho = itens.find((i) => i.produto.id === p.id)?.quantidade ?? 0;
   const disponivel = Math.max(0, p.stock - noCarrinho);
@@ -45,7 +58,7 @@ export default function Produto() {
       </div>
       <div className="col-md-6">
         <p className="produto-card__meta">{TIPOS[p.type]} · {CONEXOES[p.connection]}</p>
-        <h1 className="h2">{p.name}</h1>
+        <h1 className="h2" ref={titulo} tabIndex={-1}>{p.name}</h1>
         <p className="text-body-secondary">Cor: {p.color}</p>
         {p.compareAtCents && <p className="preco-de mb-0"><span className="visually-hidden">De </span>{moedaQueQuebra(p.compareAtCents)}</p>}
         <p className="display-6 fw-bold mb-1"><span className="visually-hidden">Por </span>{moedaQueQuebra(p.priceCents)}</p>
