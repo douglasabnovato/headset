@@ -97,6 +97,36 @@ describe("Tentar de novo", () => {
     expect(screen.queryByRole("button", { name: /Tentar de novo|Carregando/ })).toBeNull();
   });
 
+  it("no admin, a lista anterior sai da tela quando a busca falha, e a nova entra no lugar (#89)", async () => {
+    const lista = "/api/products?all=1&sort=novidades&page=1";
+    rotas[lista] = () => json({ ...pagina, pages: 2 });
+    montar("/admin/produtos", <AdminProdutos />);
+    await screen.findByText("Headset Kitty");
+    const buscar = (texto: string) => {
+      fireEvent.change(screen.getByLabelText("Buscar produto"), { target: { value: texto } });
+      fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+    };
+    buscar("azul");
+    const botao = await screen.findByRole("button", { name: "Tentar de novo" });
+    const semLista = () => expect([screen.queryByRole("table"), screen.queryByRole("navigation", { name: "Páginas" })]).toEqual([null, null]);
+    semLista();
+    /* Durante a nova tentativa, também não */
+    rotas[`${lista}&q=azul`] = () => json({ ...pagina, items: [{ ...pagina.items[0], name: "Headset Azul" }] });
+    fireEvent.click(botao);
+    expect(screen.getByRole("button", { name: "Carregando…" })).toBe(botao);
+    semLista();
+    await screen.findByText("Headset Azul");
+    expect(screen.queryByText("Headset Kitty")).toBeNull();
+
+    /* Sem resultado e depois com erro: o "Nenhum produto" também sai */
+    rotas[`${lista}&q=nada`] = () => json({ ...pagina, items: [], total: 0 });
+    buscar("nada");
+    await screen.findByText("Nenhum produto encontrado");
+    buscar("verde");
+    await screen.findByRole("button", { name: "Tentar de novo" });
+    expect(screen.queryByText("Nenhum produto encontrado")).toBeNull();
+  });
+
   it("trocar de pedido durante a tentativa não mostra a falha do primeiro no segundo (#84)", async () => {
     montar("/pedidos/:id", <><Link to="/pedidos/2">outro</Link><PedidoDetalhe /></>);
     await screen.findByRole("heading", { name: "Não foi possível carregar o pedido" });

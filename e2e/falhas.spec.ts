@@ -199,4 +199,38 @@ for (const [nome, estilo] of [
     expect(await tamanho()).toEqual(parado);
   });
 }
+/* A lista já na tela e a busca seguinte sem rede: o botão fica no mesmo lugar, e nada da lista anterior sobra (#89) */
+test("no admin, a busca que falha não deixa a lista anterior embaixo do erro, a 375 px (#89)", async ({ page }) => {
+  await comoAdmin(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/admin/produtos");
+  const tabela = page.getByRole("table");
+  await expect(tabela).toBeVisible();
+  let liberar: () => void = () => {};
+  let falhar = true;
+  let espera = Promise.resolve();
+  await page.route("**/api/products?all=1**", async (rota) => {
+    await espera;
+    return falhar ? rota.abort("connectionrefused") : rota.continue();
+  });
+  await page.getByLabel("Buscar produto").fill("kitty");
+  await page.keyboard.press("Enter");
+  const botao = page.locator(".tentar-de-novo");
+  await expect(botao).toHaveAccessibleName("Tentar de novo");
+  await expect(tabela).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Páginas" })).toHaveCount(0);
+  const antes = await botao.boundingBox();
+
+  falhar = false;
+  espera = new Promise((resolve) => (liberar = resolve));
+  await botao.focus();
+  await page.keyboard.press("Enter");
+  await expect(botao).toHaveAccessibleName("Carregando…");
+  await expect(tabela).toHaveCount(0);
+  await expect(botao).toBeFocused();
+  expect(await botao.boundingBox(), "o botão não sai do lugar").toEqual(antes);
+  liberar();
+  await expect(tabela).toContainText(/kitty/i);
+  await expect(page.getByRole("heading", { name: "Produtos", exact: true })).toBeFocused();
+});
 /* fim de falhas.spec.ts */

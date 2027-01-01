@@ -66,8 +66,9 @@ export default function AdminProdutos() {
       </form>
       {carregando && !dados && !falha && <Carregando />}
       {falha && <Vazio titulo="Erro ao carregar" texto={falha.message} acao={<TentarDeNovo {...tentativa} />} />}
-      {dados && !dados.items.length && <Vazio titulo="Nenhum produto encontrado" acao={<button className="btn btn-primary" onClick={() => { setQ(""); setBusca(""); }}>Limpar busca</button>} />}
-      {dados && dados.items.length > 0 && (
+      {/* Com erro, a lista anterior sai: ali embaixo, parecia o resultado da busca nova (#89) */}
+      {dados && !falha && !dados.items.length && <Vazio titulo="Nenhum produto encontrado" acao={<button className="btn btn-primary" onClick={() => { setQ(""); setBusca(""); }}>Limpar busca</button>} />}
+      {dados && !falha && dados.items.length > 0 && (
         <div className="table-responsive card">
           <table className="table align-middle mb-0 tabela-admin">
             <caption className="px-3">{dados.total} {dados.total === 1 ? "produto" : "produtos"} · página {dados.page} de {dados.pages}</caption>
@@ -90,7 +91,7 @@ export default function AdminProdutos() {
           </table>
         </div>
       )}
-      {dados && dados.pages > 1 && (
+      {dados && !falha && dados.pages > 1 && (
         <nav aria-label="Páginas" className="mt-3"><ul className="pagination justify-content-center">
           {Array.from({ length: dados.pages }, (_, i) => i + 1).map((n) => <li key={n} className={`page-item ${n === dados.page ? "active" : ""}`}><button className="page-link" aria-current={n === dados.page ? "page" : undefined} onClick={() => setPagina(n)}>{n}</button></li>)}
         </ul></nav>
