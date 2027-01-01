@@ -117,6 +117,7 @@ test("a 200% em 1280 px, a busca fica ao lado do logotipo, e os links, embaixo (
   await page.goto("/entrar");
   const topo = page.locator("#root > header.topo");
   await expect(topo).toBeVisible();
+  await letraPronta(page);
   /* As três de uma vez: a letra da loja chega em partes, e uma a uma o teste comparava o logotipo de antes com o link de depois */
   const alvos = topo.locator(".marca").or(topo.getByRole("searchbox")).or(topo.getByRole("link", { name: "Desejos" }));
   await expect(alvos).toHaveCount(3);
@@ -208,6 +209,7 @@ test.describe("cabeçalho preso", () => {
     await page.getByRole("link", { name: "Pular para o conteúdo" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#conteudo")).toBeFocused();
+    await letraPronta(page);
     const [cabecalho, conteudo] = [(await topo(page).boundingBox())!, (await page.locator("#conteudo").boundingBox())!];
     expect(conteudo.y).toBeGreaterThanOrEqual(cabecalho.y + cabecalho.height - 1);
   });
@@ -325,6 +327,7 @@ test("na sacola do checkout a 992 px, o preço fica ao lado do nome com a letra 
   const item = page.locator(".lista-carrinho__item");
   const topo = async (alvo: string) => Math.round((await item.locator(alvo).boundingBox())!.y);
   await expect(item).toBeVisible();
+  await letraPronta(page);
   expect(Math.abs((await topo(".lista-carrinho__preco")) - (await topo(".lista-carrinho__info")))).toBeLessThan(5);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   const direita = await item.evaluate((linha) => {

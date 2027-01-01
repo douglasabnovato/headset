@@ -175,6 +175,7 @@ for (const [nome, estilo] of [
     });
     await page.goto("/");
     await page.addStyleTag({ content: estilo });
+    await letraPronta(page);
     const botao = page.locator(".tentar-de-novo");
     await expect(botao).toHaveAccessibleName("Tentar de novo");
     await expect(botao).toHaveText("Tentar de novo", { useInnerText: true });
@@ -221,6 +222,7 @@ test("no admin, a busca que falha não deixa a lista anterior embaixo do erro, a
   await expect(botao).toHaveAccessibleName("Tentar de novo");
   await expect(tabela).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Páginas" })).toHaveCount(0);
+  await letraPronta(page);
   const antes = await botao.boundingBox();
 
   falhar = false;
