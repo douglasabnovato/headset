@@ -285,4 +285,13 @@ describe("CSP da medição", () => {
     expect(csp).toMatch(/connect-src[^;]*https:\/\/douglasabnovato\.goatcounter\.com/);
   });
 });
+/* Letra da loja (#103): a fonte vem da própria loja, então a CSP não abre estilo nem fonte para endereço de fora. */
+describe("CSP da letra", () => {
+  it("não libera estilo nem fonte de fora", async () => {
+    const csp: string = (await request(ctx.app).get("/api/health")).headers["content-security-policy"];
+    const regras = Object.fromEntries(csp.split(";").map((r) => [r.split(" ")[0], r.split(" ").slice(1).join(" ")]));
+    expect(regras["style-src"]).toBe("'self' 'unsafe-inline'");
+    expect(regras["font-src"]).toBe("'self' data:");
+  });
+});
 /* fim de api.test.ts */

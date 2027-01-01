@@ -20,6 +20,12 @@ esperarDestaque()
     )
   );
 
+/* A letra da loja só depois do load: pedida antes, ela disputa a rede com a primeira tela e atrasa a pintura no celular. Se não chegar,
+   fica a letra do sistema (#103) */
+const carregarFonte = () => void import("./fonte").catch(() => undefined);
+if (document.readyState === "complete") carregarFonte();
+else window.addEventListener("load", carregarFonte);
+
 /* Medição de uso só no build de produção e fora de testes automatizados (D5). */
 iniciarMedicao(document, { producao: import.meta.env.PROD, automatizado: navigator.webdriver });
 /* fim de index.tsx */

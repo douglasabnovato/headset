@@ -1,6 +1,7 @@
 /* Falhas tratadas: na vitrine, carregamento, erro de rede com nova tentativa e lista vazia; no pedido, a falha de rede */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { letraPronta } from "./letra";
 import { comoAdmin } from "./sessao";
 
 /* Só a listagem do catálogo (/api/products e /api/products?...), não o produto do destaque (/api/products/<slug>) */
@@ -133,6 +134,7 @@ for (const [caminho, rotaApi, titulo] of [
     await expect(botao).toHaveAccessibleName("Tentar de novo");
     for (let i = 0; i < 40 && !(await botao.evaluate((b) => b === document.activeElement)); i += 1) await page.keyboard.press("Tab");
     await expect(botao).toBeFocused();
+    await letraPronta(page);
     const parado = (await botao.boundingBox())!;
     expect(parado.height).toBeGreaterThanOrEqual(44);
 

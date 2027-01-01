@@ -109,7 +109,7 @@ Especificação completa (requisitos, modelo de dados, rotas e telas): [docs/ESP
 | Valores em centavos inteiros | sem erro de arredondamento de ponto flutuante |
 | Snapshot de nome e preço no item do pedido | histórico não muda quando o produto é editado ou removido |
 | Produto vendido é inativado, não excluído | preserva a integridade do histórico |
-| Bootstrap 5.3 + **LESS** | componentes prontos e acessíveis; o LESS personaliza tokens (cores, fonte Poppins, raios), temas claro/escuro, o botão "físico" do layout original e ajustes de contraste AA (`src/styles/main.less`, `tokens.less`) |
+| Bootstrap 5.3 + **LESS** | componentes prontos e acessíveis; o LESS personaliza tokens (cores, fonte Poppins servida pela própria loja, raios), temas claro/escuro, o botão "físico" do layout original e ajustes de contraste AA (`src/styles/main.less`, `tokens.less`) |
 | `@faker-js/faker` só no seed | clientes e pedidos de exemplo para histórico e relatórios; o catálogo é curado à mão para ter nomes e especificações coerentes |
 | Imagens SVG locais | ilustrações leves, sem depender de sites de terceiros; o upload aceita PNG/JPG/WebP até 2 MB |
 | `cep-promise` com fallback | se o serviço de CEP falhar, os campos continuam editáveis e a pessoa é avisada |

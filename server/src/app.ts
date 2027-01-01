@@ -43,8 +43,8 @@ export function criarApp({ db = criarDb(), cache = new Cache(), fila = new Fila(
           scriptSrc: ["'self'", MEDICAO.script, ...(front?.hashesScripts ?? [])],
           connectSrc: ["'self'", ...SERVICOS_CEP, MEDICAO.contagem],
           imgSrc: ["'self'", "data:", "blob:", "https:"],
-          styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-          fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          fontSrc: ["'self'", "data:"],
         },
       },
     })

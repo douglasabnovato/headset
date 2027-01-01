@@ -697,10 +697,7 @@ async function exemploCabe(page: Page) {
     return { util: Math.round(util), texto: Math.ceil(ctx.measureText(el.placeholder).width) };
   });
 }
-test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page, context }) => {
-  /* Só este teste deixa passar a Poppins (fonts.googleapis.com e fonts.gstatic.com); o resto da rede externa segue bloqueado */
-  await context.unrouteAll();
-  await context.route(/^https?:\/\/(?!localhost|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/, (rota) => rota.abort());
+test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page }) => {
   const larguras = [992, 1199, 1200, 1280];
   for (const logado of [false, true]) {
     if (logado) await comoAdmin(page);
