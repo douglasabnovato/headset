@@ -26,14 +26,16 @@ const loginSchema = z.object({
 });
 
 /* Monta o roteador de autenticação. */
-export function rotasAuth(db: DB, { limitarLogin = true } = {}) {
+export function rotasAuth(db: DB, { limitarAcesso = true } = {}) {
   const r = Router();
-  const limitador = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Muitas tentativas. Aguarde alguns minutos." } });
+  /* Cada chamada cria um contador: gastar as tentativas do cadastro não trava o login, nem o contrário (#87) */
+  const limitador = () => rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, skip: () => !limitarAcesso, message: { error: "Muitas tentativas. Aguarde alguns minutos." } });
 
   /* Converte o usuário do banco na sessão pública. */
   const sessao = (u: typeof users.$inferSelect): Sessao => ({ id: u.id, role: u.role, name: u.name, email: u.email });
 
-  r.post("/register", async (req, res) => {
+  /* Conta toda tentativa, também a recusada: o 409 diz que o e-mail já tem conta, e sem limite dava para conferir uma lista deles */
+  r.post("/register", limitador(), async (req, res) => {
     const dados = cadastroSchema.parse(req.body);
     const existe = db.select({ id: users.id }).from(users).where(eq(users.email, dados.email)).get();
     if (existe) throw new HttpError(409, "Já existe uma conta com este e-mail.", [{ campo: "email", mensagem: "E-mail já cadastrado." }]);
@@ -43,7 +45,7 @@ export function rotasAuth(db: DB, { limitarLogin = true } = {}) {
     res.status(201).json({ user: sessao(u) });
   });
 
-  r.post("/login", limitarLogin ? limitador : (_q, _s, n) => n(), async (req, res) => {
+  r.post("/login", limitador(), async (req, res) => {
     const dados = loginSchema.parse(req.body);
     const u = db.select().from(users).where(eq(users.email, dados.email)).get();
     const ok = u ? await bcrypt.compare(dados.password, u.passwordHash) : false;

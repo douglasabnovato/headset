@@ -55,7 +55,7 @@ Cartão de teste: `4111 1111 1111 1111`, validade futura (ex.: `12/30`), CVV `12
 | `npm run dev:web` / `npm run dev:api` | só o front (Vite) / só a API (tsx watch) |
 | `npm test` | testes do front (Vitest) e da API (Vitest + Supertest, banco em memória) |
 | `npm run lint` | ESLint, sem avisos |
-| `npm run test:e2e` | Playwright: compra, falhas da vitrine, axe nos dois temas e celular a 375 px, com API em memória e sem serviço externo. O admin entra uma vez e os testes reaproveitam a sessão (`comoAdmin`, em `e2e/sessao.ts`), porque a API aceita 10 tentativas de login a cada 15 minutos (portas: `E2E_API_PORT` e `E2E_WEB_PORT`, padrão 3333 e 4173) |
+| `npm run test:e2e` | Playwright: compra, falhas da vitrine, axe nos dois temas e celular a 375 px, com API em memória e sem serviço externo. O admin entra e um cliente cria a conta uma vez, e os testes reaproveitam as sessões (`comoAdmin` e `comoCliente`, em `e2e/sessao.ts`), porque a API aceita 10 logins e 10 cadastros a cada 15 minutos (portas: `E2E_API_PORT` e `E2E_WEB_PORT`, padrão 3333 e 4173) |
 | `npm run build` | checagem de tipos + build de produção em `dist/` |
 | `npm run db:seed` | apaga e recria os dados de exemplo (rode com a API parada, para não servir cache antigo) |
 | `npm run typecheck` | tipos do front e da API |

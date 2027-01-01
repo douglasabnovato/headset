@@ -58,7 +58,7 @@
 
 ### RF05 · Autenticação
 - Cadastro (nome, e-mail único, senha ≥ 8 com letra e número), login, logout e sessão atual.
-- Sessão em cookie `httpOnly` com JWT (2 h); senhas com bcrypt; limite de tentativas de login.
+- Sessão em cookie `httpOnly` com JWT (2 h); senhas com bcrypt; limite de tentativas de login e de cadastro.
 - Papéis: `customer` e `admin`.
 
 ### RF06 · Checkout (exercício 12)

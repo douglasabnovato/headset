@@ -102,7 +102,7 @@ erDiagram
 
 - `helmet` com política de conteúdo: scripts só do próprio site, do GoatCounter e os embutidos conferidos por hash.
 - Entrada validada com `zod`; corpo de até 100 KB; imagem PNG, JPG ou WebP de até 2 MB.
-- Login limitado a 10 tentativas a cada 15 minutos.
+- Login e cadastro limitados a 10 tentativas cada um, a cada 15 minutos, com contadores separados. A conta é por endereço de rede: quem divide a mesma rede divide o limite.
 - Em produção, a API não sobe sem `JWT_SECRET`.
 - `DEMO=1` desliga o envio de imagens e só aceita as do catálogo, porque a senha do administrador é pública. Pelo mesmo motivo, endereço, e-mail e telefone de quem compra não são gravados.
 
@@ -111,7 +111,6 @@ erDiagram
 - **O e-mail de confirmação não é enviado.** A fila só escreve no log, com o e-mail da compra.
 - **O pagamento é simulado.** O número do cartão passa pela validação e não vai a nenhum serviço.
 - **O pedido nasce "pago" e não muda.** Não há rota para enviar, entregar ou cancelar.
-- **O cadastro não tem limite de tentativas**, só o login.
 - **A pessoa não consegue apagar a própria conta.**
 - **Trocar o e-mail de uma conta direto no banco encerra a sessão dela**, porque o cookie é conferido por id e e-mail.
 - **O CEP digitado sai do site:** o navegador consulta serviços de CEP de terceiros. Se falharem, os campos continuam editáveis.

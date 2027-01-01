@@ -1,7 +1,7 @@
 /* Acessibilidade das telas logadas (#36): axe em pedidos (cliente) e no admin, nos temas claro e escuro, e Esc no modal do admin */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { comoAdmin } from "./sessao";
+import { comoAdmin, comoCliente } from "./sessao";
 
 test.beforeEach(async ({ context }) => {
   await context.route(/^https?:\/\/(?!localhost)/, (rota) => rota.abort());
@@ -18,20 +18,16 @@ async function semCarregando(page: Page) {
   await expect(page.locator(".carregando")).toHaveCount(0);
 }
 
-/* Cria uma conta de cliente e conclui uma compra; devolve na página de confirmação */
-async function comprar(page: Page, rotulo: string) {
+/* Conclui uma compra com a conta de cliente da suíte; devolve na página de confirmação */
+async function comprar(page: Page) {
   await page.goto("/");
   await page.locator(".produto-card button.btn-primary:not([disabled])").first().click();
   await expect(page.getByRole("link", { name: "Carrinho com 1 item" })).toBeVisible();
   await page.goto("/carrinho");
   await page.getByRole("button", { name: /Finalizar compra/ }).click();
   await page.waitForURL(/entrar/);
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await page.locator('[name="name"]').fill("Cliente de Teste");
-  await page.locator('[name="email"]').fill(`logado.${rotulo}.${Date.now()}@empresa.test`);
-  await page.locator('[name="password"]').fill("senhaDeTeste1");
-  await page.getByRole("button", { name: "Criar conta" }).click();
-  await page.waitForURL(/checkout/);
+  await comoCliente(page);
+  await page.goto("/checkout");
   await page.locator('[name="telefone"]').fill("11912345678");
   await page.locator('[name="cep"]').fill("01311000");
   await expect(page.getByText(/Preencha o endereço/)).toBeVisible();
@@ -60,7 +56,7 @@ for (const tema of ["light", "dark"] as const) {
     test.use({ colorScheme: tema, viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
 
     test("axe sem violações em /pedidos e /pedidos/<id>, depois de uma compra", async ({ page }) => {
-      await comprar(page, tema);
+      await comprar(page);
       await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
 
       await page.goto("/pedidos");

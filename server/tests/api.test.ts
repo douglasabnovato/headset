@@ -37,7 +37,7 @@ function pedido(items: { productId: number; quantity: number }[]) {
 beforeEach(async () => {
   const db = criarDb(":memory:");
   await popular(db, { pedidos: 10 });
-  ctx = criarApp({ db, limitarLogin: false });
+  ctx = criarApp({ db, limitarAcesso: false });
 });
 
 describe("autenticação", () => {
@@ -58,6 +58,32 @@ describe("autenticação", () => {
     for (let i = 1; i <= 10; i += 1) expect((await entrar("errada123")).status, `tentativa ${i}`).toBe(401);
     const r = await entrar("Admin@123");
     expect([r.status, r.body.error]).toEqual([429, "Muitas tentativas. Aguarde alguns minutos."]);
+  });
+
+  it("aceita 10 tentativas de cadastro, entre novas, repetidas e inválidas, e recusa a 11ª, sem travar o login (#87)", async () => {
+    const { app } = criarApp({ db: ctx.db });
+    const cadastrar = (email: string) => request(app).post("/api/auth/register").send({ name: "Cliente de Teste", email, password: "senha1234" });
+    const contas = () => ctx.db.select({ n: count() }).from(users).get()!.n;
+    for (let i = 1; i <= 4; i += 1) expect((await cadastrar(`cliente${i}@empresa.test`)).status, `conta ${i}`).toBe(201);
+    for (let i = 1; i <= 4; i += 1) expect((await cadastrar(`cliente${i}@empresa.test`)).status, `repetida ${i}`).toBe(409);
+    for (let i = 1; i <= 2; i += 1) expect((await cadastrar("x")).status, `inválida ${i}`).toBe(422);
+    const antes = contas();
+    /* Acima do limite, a resposta é a mesma para e-mail novo e para e-mail com conta */
+    for (const email of ["novo@empresa.test", "cliente1@empresa.test"]) {
+      const r = await cadastrar(email);
+      expect([r.status, r.body]).toEqual([429, { error: "Muitas tentativas. Aguarde alguns minutos." }]);
+      expect(r.headers["set-cookie"]).toBeUndefined();
+    }
+    expect(contas()).toBe(antes);
+    expect((await request(app).post("/api/auth/login").send({ email: "admin@headset.dev", password: "Admin@123" })).status).toBe(200);
+  });
+
+  it("com o limite de login gasto, Criar conta continua livre (#87)", async () => {
+    const { app } = criarApp({ db: ctx.db });
+    const entrar = () => request(app).post("/api/auth/login").send({ email: "admin@headset.dev", password: "errada123" });
+    for (let i = 1; i <= 10; i += 1) await entrar();
+    expect((await entrar()).status).toBe(429);
+    expect((await request(app).post("/api/auth/register").send({ name: "Cliente de Teste", email: "novo@empresa.test", password: "senha1234" })).status).toBe(201);
   });
 
   it("recusa senha errada e protege /me", async () => {
@@ -240,7 +266,7 @@ describe("saúde", () => {
 
   it("responde 503 quando o banco não responde", async () => {
     const bancoFora = { select: () => { throw new Error("sem conexão"); } } as unknown as DB;
-    const r = await request(criarApp({ db: bancoFora, limitarLogin: false }).app).get("/api/health");
+    const r = await request(criarApp({ db: bancoFora, limitarAcesso: false }).app).get("/api/health");
     expect(r.status).toBe(503);
     expect(r.body).toMatchObject({ ok: false, banco: "fora" });
   });
