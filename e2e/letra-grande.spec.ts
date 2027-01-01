@@ -116,10 +116,10 @@ test("a 200% em 1280 px, a busca fica ao lado do logotipo, e os links, embaixo (
   await page.goto("/entrar");
   const topo = page.locator("#root > header.topo");
   await expect(topo).toBeVisible();
-  const caixas = async () => {
-    const alvos = [topo.locator(".marca"), topo.getByRole("searchbox"), topo.getByRole("link", { name: "Desejos" })];
-    return Promise.all(alvos.map(async (alvo) => (await alvo.boundingBox())!));
-  };
+  /* As três de uma vez: a letra da loja chega em partes, e uma a uma o teste comparava o logotipo de antes com o link de depois */
+  const alvos = topo.locator(".marca").or(topo.getByRole("searchbox")).or(topo.getByRole("link", { name: "Desejos" }));
+  await expect(alvos).toHaveCount(3);
+  const caixas = () => alvos.evaluateAll((pecas) => pecas.map((peca) => peca.getBoundingClientRect().toJSON() as DOMRect));
   const meio = (c: { y: number; height: number }) => c.y + c.height / 2;
   const [logo, busca, link] = await caixas();
   expect([Math.abs(meio(logo) - meio(busca)) < 10, Math.abs(meio(logo) - meio(link)) < 10], "com a letra normal, tudo numa linha").toEqual([true, true]);
@@ -185,8 +185,12 @@ test.describe("cabeçalho preso", () => {
   });
 
   test("com a letra normal, usar o cabeçalho não rola a página (#93)", async ({ page }) => {
+    /* O que muda de altura acima do ponto lido muda o número da rolagem, e o navegador compensa: na tela, nada anda. Por isso a letra da loja, que
+       pode chegar no meio do teste, fica de fora, e o destaque, que soma 75 px, já tem de estar lá */
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (pedido) => pedido.abort());
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/");
+    await expect(page.locator(TELAS[0][1])).toBeVisible();
     await expect(page.locator(".produto-card").first()).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 900));
     await topo(page).getByRole("link", { name: "Desejos" }).focus();
