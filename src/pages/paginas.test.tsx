@@ -115,7 +115,7 @@ describe("pedido que não carrega (#75)", () => {
   });
 
   it.each([
-    ["sem conexão", undefined, /Sem conexão com o servidor/],
+    ["sem conexão", undefined, /Não conseguimos falar com a loja agora\. Confira a sua internet/],
     ["com erro 500", () => json({ error: "Erro interno." }, 500), /Erro interno/],
   ])("%s, diz que não carregou e recupera em Tentar de novo", async (_caso, resposta, texto) => {
     if (resposta) rotas["/api/orders/1"] = resposta;
@@ -128,6 +128,44 @@ describe("pedido que não carrega (#75)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByRole("heading", { name: "Pedido #1" })).toBeTruthy();
     expect(screen.queryByText("Não foi possível carregar o pedido")).toBeNull();
+  });
+
+  /* A lista e o pedido, com os fins possíveis da nova tentativa (#78) */
+  it.each([
+    ["a lista", "/api/orders", () => montar("/pedidos", <Pedidos />), () => json({ orders: [pedido] }), "Meus pedidos"],
+    ["a lista vazia", "/api/orders", () => montar("/pedidos", <Pedidos />), () => json({ orders: [] }), "Você ainda não fez pedidos"],
+    ["o pedido", "/api/orders/1", abrir, () => json({ order: pedido }), "Pedido #1"],
+    ["o pedido que não existe", "/api/orders/1", abrir, () => json({ error: "Pedido não encontrado." }, 404), "Pedido não encontrado"],
+  ])("em Tentar de novo, %s: o botão espera na tela, e o foco volta a ele na falha e vai ao título no sucesso", async (_caso, rota, tela, resposta, titulo) => {
+    tela();
+    const botao = await screen.findByRole("button", { name: "Tentar de novo" });
+    const pedidos = () => vi.mocked(fetch).mock.calls.filter(([url]) => url === rota).length;
+    botao.focus();
+    fireEvent.click(botao);
+    const esperando = screen.getByRole("button", { name: "Carregando…" });
+    expect([esperando, document.activeElement, esperando.getAttribute("aria-disabled")]).toEqual([botao, botao, "true"]);
+    const antes = pedidos();
+    fireEvent.click(esperando);
+    /* Falhou de novo: o mesmo botão, com o foco */
+    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBe(botao);
+    expect(pedidos(), "apertar enquanto carrega não pede outra vez").toBe(antes);
+    expect([document.activeElement, botao.getAttribute("aria-disabled")]).toEqual([botao, "false"]);
+
+    rotas[rota] = resposta;
+    fireEvent.click(botao);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: titulo })));
+  });
+
+  it("quem saiu do botão enquanto carregava não perde o lugar", async () => {
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+    const outro = document.body.appendChild(document.createElement("button"));
+    outro.focus();
+    rotas["/api/orders/1"] = () => json({ order: pedido });
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+    await screen.findByRole("heading", { name: "Pedido #1" });
+    expect(document.activeElement).toBe(outro);
+    outro.remove();
   });
 });
 

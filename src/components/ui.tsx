@@ -2,7 +2,7 @@
  * ui.tsx · Peças pequenas de interface: carregando, estado vazio, campo de
  * formulário com erro acessível, seletor de quantidade e rota protegida.
  */
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -15,12 +15,12 @@ export function Carregando({ texto = "Carregando…" }: { texto?: string }) {
   );
 }
 
-/* Estado vazio com ação opcional. */
-export function Vazio({ titulo, texto, acao }: { titulo: string; texto?: string; acao?: ReactNode }) {
+/* Estado vazio com ação opcional. Com `tituloRef`, o título pode receber o foco. */
+export function Vazio({ titulo, texto, acao, tituloRef }: { titulo: string; texto?: string; acao?: ReactNode; tituloRef?: RefObject<HTMLHeadingElement | null> }) {
   return (
     <div className="vazio" role="status">
       <span className="vazio__icone" aria-hidden="true">🎧</span>
-      <h2 className="h5">{titulo}</h2>
+      <h2 className="h5" ref={tituloRef} tabIndex={tituloRef && -1}>{titulo}</h2>
       {texto && <p className="text-body-secondary">{texto}</p>}
       {acao}
     </div>

@@ -479,7 +479,7 @@ test("sem conexão ao entrar, o foco continua no botão (#77)", async ({ page })
   const botao = page.locator("#conteudo").getByRole("button", { name: "Entrar", exact: true });
   await tabAte(page, botao);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("Sem conexão com o servidor");
+  await expect(page.getByRole("alert")).toContainText("Não conseguimos falar com a loja agora");
   await expect(botao).toBeFocused();
   await expect(senha).toHaveAccessibleDescription("");
 });
