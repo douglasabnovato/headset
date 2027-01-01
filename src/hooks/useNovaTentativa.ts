@@ -1,15 +1,15 @@
 /*
  * useNovaTentativa.ts · "Tentar de novo" sem tirar o botão da tela: a falha
- * continua visível enquanto a busca roda, e o foco não se perde (#78).
+ * continua visível enquanto a busca roda, e o foco não se perde (#78, #84).
  */
 import { useEffect, useRef, useState } from "react";
-import type { ApiError } from "../api/client";
 
-type Busca = { erro: ApiError | null; carregando: boolean; recarregar: () => void };
+type Busca<E> = { erro: E | null; carregando: boolean; recarregar: () => void };
 
-/* `falha` é o erro a mostrar, também durante a nova tentativa. O `botao` e o `titulo` vão nos elementos da tela. */
-export function useNovaTentativa({ erro, carregando, recarregar }: Busca, caminho: string) {
-  const [anterior, setAnterior] = useState<{ caminho: string; erro: ApiError } | null>(null);
+/* `falha` é o erro a mostrar, também durante a nova tentativa. O `botao` e o `titulo` vão nos elementos da tela.
+   Com outro `caminho`, a falha do anterior não aparece. */
+export function useNovaTentativa<E>({ erro, carregando, recarregar }: Busca<E>, caminho: string) {
+  const [anterior, setAnterior] = useState<{ caminho: string; erro: E } | null>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const falha = erro ?? (carregando && anterior?.caminho === caminho ? anterior.erro : null);

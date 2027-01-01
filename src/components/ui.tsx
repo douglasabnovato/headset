@@ -5,6 +5,7 @@
 import { useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import type { useNovaTentativa } from "../hooks/useNovaTentativa";
 
 /* Indicador de carregamento anunciado ao leitor de tela. */
 export function Carregando({ texto = "Carregando…" }: { texto?: string }) {
@@ -24,6 +25,17 @@ export function Vazio({ titulo, texto, acao, tituloRef }: { titulo: string; text
       {texto && <p className="text-body-secondary">{texto}</p>}
       {acao}
     </div>
+  );
+}
+
+/* Enquanto tenta, o botão fica na tela com aria-disabled: o atributo disabled tiraria o foco dele, e a cor
+   de desativado deixaria o "Carregando…" difícil de ler (#78). */
+export function TentarDeNovo({ tentando, tentar, botao, cor = "btn-primary" }: Pick<ReturnType<typeof useNovaTentativa>, "tentando" | "tentar" | "botao"> & { cor?: string }) {
+  return (
+    <button type="button" ref={botao} className={`btn ${cor} tentar-de-novo`} aria-disabled={tentando} onClick={tentar}>
+      {tentando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
+      {tentando ? "Carregando…" : "Tentar de novo"}
+    </button>
   );
 }
 

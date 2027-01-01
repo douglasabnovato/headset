@@ -10,7 +10,7 @@ import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import { data, moeda, STATUS } from "../lib/format";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
-import { Carregando, Vazio } from "../components/ui";
+import { Carregando, TentarDeNovo, Vazio } from "../components/ui";
 
 /* Botão que recoloca os itens ativos do pedido no carrinho. */
 function ComprarDeNovo({ pedido }: { pedido: Pedido }) {
@@ -25,17 +25,6 @@ function ComprarDeNovo({ pedido }: { pedido: Pedido }) {
       avisar(`${voltaram} ${voltaram === 1 ? "item voltou" : "itens voltaram"} para o carrinho. Preços e estoque serão atualizados.`);
       navegar("/carrinho");
     }}>Comprar de novo</button>
-  );
-}
-
-/* Enquanto tenta, o botão fica na tela com aria-disabled: o atributo disabled tiraria o foco dele, e a cor
-   de desativado deixaria o "Carregando…" difícil de ler (#78). */
-function TentarDeNovo({ tentando, tentar, botao }: Pick<ReturnType<typeof useNovaTentativa>, "tentando" | "tentar" | "botao">) {
-  return (
-    <button type="button" ref={botao} className="btn btn-primary" aria-disabled={tentando} onClick={tentar}>
-      {tentando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
-      {tentando ? "Carregando…" : "Tentar de novo"}
-    </button>
   );
 }
 

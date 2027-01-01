@@ -1,6 +1,7 @@
 /* Falhas tratadas: na vitrine, carregamento, erro de rede com nova tentativa e lista vazia; no pedido, a falha de rede */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { comoAdmin } from "./sessao";
 
 /* Só a listagem do catálogo (/api/products e /api/products?...), não o produto do destaque (/api/products/<slug>) */
 const LISTAGEM = /\/api\/products(\?.*)?$/;
@@ -104,6 +105,55 @@ for (const [caminho, rotaApi, titulo, json] of [
       await expect(botao).toBeFocused();
     }
     await expect(page.getByRole("heading", { name: titulo })).toBeFocused();
+  });
+}
+/* Catálogo, admin, carrinho e compra, só com o teclado, a 375 px (#84) */
+for (const [caminho, rotaApi, titulo] of [
+  ["/", LISTAGEM, "Headphones"],
+  ["/admin/produtos", "**/api/products?all=1**", "Produtos"],
+  ["/carrinho", "**/api/cart/quote", "Carrinho"],
+  ["/checkout", "**/api/cart/quote", "Finalizar compra"],
+] as const) {
+  test(`em ${caminho}, Tentar de novo mantém o lugar de quem usa o teclado (#84)`, async ({ page }) => {
+    await comoAdmin(page);
+    /* Com algo no carrinho, para as duas telas que dependem dele */
+    await page.goto("/");
+    await page.locator(".produto-card button.btn-primary:not([disabled])").first().click();
+    await expect(page.getByRole("link", { name: "Carrinho com 1 item" })).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 812 });
+    let liberar: () => void = () => {};
+    let falhar = true;
+    let espera = Promise.resolve();
+    await page.route(rotaApi, async (rota) => {
+      await espera;
+      return falhar ? rota.abort("connectionrefused") : rota.continue();
+    });
+    await page.goto(caminho);
+    const botao = page.locator(".tentar-de-novo");
+    await expect(botao).toHaveText("Tentar de novo");
+    for (let i = 0; i < 40 && !(await botao.evaluate((b) => b === document.activeElement)); i += 1) await page.keyboard.press("Tab");
+    await expect(botao).toBeFocused();
+    const parado = (await botao.boundingBox())!;
+    expect(parado.height).toBeGreaterThanOrEqual(44);
+
+    for (const ultima of [false, true]) {
+      espera = new Promise((resolve) => (liberar = resolve));
+      falhar = !ultima;
+      await page.keyboard.press("Enter");
+      await expect(botao).toHaveText("Carregando…");
+      await expect(botao).toBeFocused();
+      expect((await botao.boundingBox())!.width, "o botão não muda de largura").toBe(parado.width);
+      if (!ultima) {
+        const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        expect(violations.map((v) => v.id)).toEqual([]);
+      }
+      liberar();
+      if (ultima) break;
+      await expect(botao).toHaveText("Tentar de novo");
+      await expect(botao).toBeFocused();
+    }
+    await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeFocused();
+    await expect(botao).toHaveCount(0);
   });
 }
 /* fim de falhas.spec.ts */

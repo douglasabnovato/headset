@@ -5,13 +5,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useCart } from "../context/CartContext";
 import { useCotacao } from "../hooks/useCotacao";
+import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import CartList, { Resumo } from "../components/CartList";
-import { Vazio } from "../components/ui";
+import { TentarDeNovo, Vazio } from "../components/ui";
 
 /* Página do carrinho. */
 export default function Carrinho() {
   const { itens, esvaziar } = useCart();
   const { cotacao, carregando, erro, recotar } = useCotacao();
+  const { falha, titulo, ...tentativa } = useNovaTentativa({ erro, carregando, recarregar: recotar }, "/cart/quote");
   const navegar = useNavigate();
   const bloqueado = !cotacao || carregando || cotacao.linhas.some((l) => l.problema);
 
@@ -25,10 +27,10 @@ export default function Carrinho() {
     <div className="row g-4">
       <section className="col-lg-8" aria-labelledby="carrinho-titulo">
         <div className="d-flex justify-content-between align-items-center mb-3">
-          <h1 id="carrinho-titulo" className="h3 mb-0">Carrinho</h1>
+          <h1 id="carrinho-titulo" className="h3 mb-0" ref={titulo} tabIndex={-1}>Carrinho</h1>
           <button type="button" className="btn btn-link text-danger" onClick={esvaziar}>Esvaziar carrinho</button>
         </div>
-        {erro && <div className="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between" role="alert"><span>{erro}</span><button type="button" className="btn btn-outline-secondary" disabled={carregando} onClick={recotar}>Tentar de novo</button></div>}
+        {falha && <div className="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between" role="alert"><span>{falha}</span><TentarDeNovo {...tentativa} cor="btn-outline-secondary" /></div>}
         <div className="card"><div className="card-body"><CartList cotacao={cotacao} /></div></div>
       </section>
       <aside className="col-lg-4" aria-labelledby="resumo-titulo">
