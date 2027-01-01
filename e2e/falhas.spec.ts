@@ -188,9 +188,12 @@ for (const [nome, estilo] of [
     await expect(botao).toHaveText("Carregando…", { useInnerText: true });
     expect(await tamanho(), "o botão não muda de tamanho").toEqual(parado);
     expect(await botao.evaluate((b) => b.scrollWidth <= b.clientWidth), "o texto cabe no botão").toBe(true);
-    /* Um em cada linha deixaria um vão no botão */
-    const meios = await botao.evaluate((b) => [...b.children].map((c) => c.getBoundingClientRect()).map((r) => Math.round(r.top + r.height / 2)));
-    expect(meios[0], "os dois textos ficam no mesmo lugar").toBe(meios[1]);
+    /* Um em cada linha, ou lado a lado, deixaria um vão no botão */
+    const distancia = await botao.evaluate((b) => {
+      const [a, c] = [...b.children].map((filho) => filho.getBoundingClientRect());
+      return Math.hypot(a.left + a.width / 2 - c.left - c.width / 2, a.top + a.height / 2 - c.top - c.height / 2);
+    });
+    expect(distancia, "os dois textos têm o mesmo centro").toBeLessThan(1);
     liberar();
     await expect(botao).toHaveAccessibleName("Tentar de novo");
     expect(await tamanho()).toEqual(parado);
