@@ -1,9 +1,7 @@
 /* Acessibilidade das telas logadas (#36): axe em pedidos (cliente) e no admin, nos temas claro e escuro, e Esc no modal do admin */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-
-/* Conta de administração do seed (server/src/db/seed.ts); o e2e usa o banco em memória */
-const ADMIN = { email: "admin@headset.dev", senha: "Admin@123" };
+import { comoAdmin } from "./sessao";
 
 test.beforeEach(async ({ context }) => {
   await context.route(/^https?:\/\/(?!localhost)/, (rota) => rota.abort());
@@ -50,13 +48,10 @@ async function comprar(page: Page, rotulo: string) {
   await expect(page.getByRole("heading", { name: /Pedido #\d+ confirmado/ })).toBeVisible();
 }
 
-/* Entra com a conta de administração do seed e cai no painel de produtos */
-async function entrarComoAdmin(page: Page) {
-  await page.goto("/entrar?voltar=%2Fadmin%2Fprodutos");
-  await page.locator('[name="email"]').fill(ADMIN.email);
-  await page.locator('[name="password"]').fill(ADMIN.senha);
-  await page.locator("#conteudo").getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.waitForURL(/admin\/produtos/);
+/* Abre o painel de produtos com a sessão do admin */
+async function abrirPainel(page: Page) {
+  await comoAdmin(page);
+  await page.goto("/admin/produtos");
   await expect(page.getByRole("table")).toBeVisible();
 }
 
@@ -80,7 +75,7 @@ for (const tema of ["light", "dark"] as const) {
     });
 
     test("axe sem violações em /admin/produtos e /admin/relatorios", async ({ page }) => {
-      await entrarComoAdmin(page);
+      await abrirPainel(page);
       await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
       await semCarregando(page);
       expect(await violacoes(page)).toEqual([]);
@@ -94,7 +89,7 @@ for (const tema of ["light", "dark"] as const) {
 }
 
 test("no modal do admin, Esc fecha e o foco volta ao botão que o abriu", async ({ page }) => {
-  await entrarComoAdmin(page);
+  await abrirPainel(page);
   const botao = page.getByRole("button", { name: /^Excluir / }).first();
   await expect(botao).toBeVisible();
   /* Só teclado: Tab até o primeiro "Excluir", sem .focus() */

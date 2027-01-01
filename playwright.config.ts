@@ -9,6 +9,12 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
   use: { baseURL: `http://localhost:${portaWeb}`, locale: "pt-BR" },
+  /* O admin entra uma vez, antes dos testes, e no fim se confere quanto sobrou do limite de login da API (#80) */
+  projects: [
+    { name: "sessão", testMatch: "sessao.setup.ts", teardown: "limite" },
+    { name: "limite", testMatch: "limite.teardown.ts" },
+    { name: "testes", dependencies: ["sessão"] },
+  ],
   webServer: [
     {
       command: "npm start -w server",

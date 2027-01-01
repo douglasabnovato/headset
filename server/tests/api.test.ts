@@ -52,6 +52,14 @@ describe("autenticação", () => {
     expect(dup.status).toBe(409);
   });
 
+  it("aceita 10 tentativas de login e recusa a 11ª, mesmo com a senha certa (#80)", async () => {
+    const { app } = criarApp({ db: ctx.db });
+    const entrar = (password: string) => request(app).post("/api/auth/login").send({ email: "admin@headset.dev", password });
+    for (let i = 1; i <= 10; i += 1) expect((await entrar("errada123")).status, `tentativa ${i}`).toBe(401);
+    const r = await entrar("Admin@123");
+    expect([r.status, r.body.error]).toEqual([429, "Muitas tentativas. Aguarde alguns minutos."]);
+  });
+
   it("recusa senha errada e protege /me", async () => {
     expect((await request(ctx.app).post("/api/auth/login").send({ email: "admin@headset.dev", password: "errada" })).status).toBe(401);
     expect((await request(ctx.app).get("/api/auth/me")).body.user).toBeNull();

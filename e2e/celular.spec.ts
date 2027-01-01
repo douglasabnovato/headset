@@ -1,6 +1,7 @@
 /* Celular (375 × 812): axe WCAG A/AA sem violações, sem rolagem lateral e o caminho da compra só com o teclado (#46) */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { comoAdmin } from "./sessao";
 
 const PRODUTO = "/produto/headset-kitty-quartz-rosa-quartzo";
 const CELULAR = { width: 375, height: 812 };
@@ -445,8 +446,8 @@ for (const [caminho, botao, campo, mensagem] of [["/entrar", "Entrar", "E-mail",
   });
 }
 
-/* O foco vai à Senha, com o texto selecionado, e o aviso a descreve, sem marcá-la como errada (#77). A resposta é simulada: a API
-   aceita 10 logins a cada 15 minutos, e a suíte já usa os 10 */
+/* O foco vai à Senha, com o texto selecionado, e o aviso a descreve, sem marcá-la como errada (#77). A resposta é simulada, para não
+   gastar o limite de login da API (sessao.ts) */
 test("com a senha errada, o foco vai à Senha para digitar de novo, a 320 px (#77)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.route("**/api/auth/login", (rota) => rota.fulfill({ status: 401, json: { error: "E-mail ou senha incorretos." } }));
@@ -511,17 +512,6 @@ async function alvosDoCabecalho(page: Page, largura: number) {
   return alvos.map(([nome]) => nome);
 }
 
-/* Conta de administração do seed (a mesma de acessibilidade-logado.spec.ts): logada, o cabeçalho ganha "Meus pedidos", "Admin" e "Sair" */
-const ADMIN = { email: "admin@headset.dev", senha: "Admin@123" };
-async function entrarComoAdmin(page: Page) {
-  await page.goto("/entrar?voltar=%2Fpedidos");
-  await page.locator('[name="email"]').fill(ADMIN.email);
-  await page.locator('[name="password"]').fill(ADMIN.senha);
-  await page.locator("#conteudo").getByRole("button", { name: "Entrar", exact: true }).click();
-  /* Pelo caminho: a URL de /entrar já tem "pedidos" no ?voltar= */
-  await page.waitForURL((url) => url.pathname === "/pedidos");
-}
-
 for (const tema of ["light", "dark"] as const) {
   test.describe(`cabeçalho, tema ${tema === "light" ? "claro" : "escuro"}`, () => {
     test.use({ colorScheme: tema });
@@ -539,7 +529,8 @@ for (const tema of ["light", "dark"] as const) {
       /* Logado (R19 de QA do #65): sem login, o "Sair" encolhido passava */
       test(`cabeçalho com 44 px logado como admin a ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 812 });
-        await entrarComoAdmin(page);
+        /* Com o admin, o cabeçalho ganha "Meus pedidos", "Admin" e "Sair" */
+        await comoAdmin(page);
         for (const caminho of ["/pedidos", "/admin/produtos", "/"]) {
           await page.goto(caminho);
           await expect(page.locator("html")).toHaveAttribute("data-bs-theme", tema);
@@ -580,14 +571,13 @@ async function exemploCabe(page: Page) {
     return { util: Math.round(util), texto: Math.ceil(ctx.measureText(el.placeholder).width) };
   });
 }
-/* Um login só para as 4 larguras: a API limita as tentativas de entrar, e um login por largura estourava o limite na suíte inteira */
 test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page, context }) => {
   /* Só este teste deixa passar a Poppins (fonts.googleapis.com e fonts.gstatic.com); o resto da rede externa segue bloqueado */
   await context.unrouteAll();
   await context.route(/^https?:\/\/(?!localhost|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/, (rota) => rota.abort());
   const larguras = [992, 1199, 1200, 1280];
   for (const logado of [false, true]) {
-    if (logado) await entrarComoAdmin(page);
+    if (logado) await comoAdmin(page);
     for (const largura of larguras) {
       await page.setViewportSize({ width: largura, height: 812 });
       await page.goto("/");
