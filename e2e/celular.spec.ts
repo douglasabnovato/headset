@@ -473,9 +473,52 @@ test("com o e-mail já cadastrado, o aviso leva a Entrar e mantém a volta, só 
   await expect(page).toHaveURL(/\/entrar\?voltar=%2Fcheckout$/);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByText("Entre para finalizar sua compra")).toBeVisible();
-  /* O e-mail digitado vem junto, e o foco vai ao conteúdo da tela nova */
+  /* O e-mail digitado vem junto; a senha, não, e o foco vai a ela (#88) */
   await expect(page.locator('[name="email"]')).toHaveValue("cliente@headset.dev");
-  await expect(page.locator("#conteudo")).toBeFocused();
+  const senha = page.locator('[name="password"]');
+  await expect(senha).toHaveValue("");
+  await expect(senha).toBeFocused();
+});
+
+/* Pelos links do fim da tela, nos dois sentidos, e pelo Voltar do navegador */
+test("trocar entre Criar conta e Entrar leva o e-mail, mas não a senha, só com o teclado, a 320 px (#88)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/cadastro?voltar=%2Fcheckout");
+  const [email, senha] = [page.locator('[name="email"]'), page.locator('[name="password"]')];
+  const fim = page.locator("#conteudo p.text-center");
+  await digitarNoCampo(page, "name", "Cliente de Teste");
+  await digitarNoCampo(page, "email", "cliente@empresa.test");
+  await digitarNoCampo(page, "password", "senhaDeTeste1");
+
+  await tabAte(page, fim.getByRole("link", { name: "Entrar" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  await expect(page).toHaveURL(/\/entrar\?voltar=%2Fcheckout$/);
+  await expect(page).toHaveTitle("Entrar · Headset Store");
+  await expect(email).toHaveValue("cliente@empresa.test");
+  await expect(senha).toHaveValue("");
+  await expect(senha).toBeFocused();
+  await expect(senha).toHaveAccessibleDescription("Entrando como cliente@empresa.test");
+  const [alvo, topo] = [(await senha.boundingBox())!, (await page.locator("#root > header.topo").boundingBox())!];
+  expect(alvo.y, "o cabeçalho preso não cobre a Senha").toBeGreaterThanOrEqual(topo.y + topo.height);
+  expect(alvo.y + alvo.height).toBeLessThanOrEqual(568);
+  await semRolagemLateral(page);
+  expect(await violacoes(page)).toEqual([]);
+
+  await page.keyboard.type("outraSenha2");
+  await tabAte(page, fim.getByRole("link", { name: "Criar conta" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Criar conta" })).toBeVisible();
+  await expect(page).toHaveURL(/\/cadastro\?voltar=%2Fcheckout$/);
+  await expect(page).toHaveTitle("Criar conta · Headset Store");
+  await expect(email).toHaveValue("cliente@empresa.test");
+  await expect(senha).toHaveValue("");
+  await expect(senha).toHaveAccessibleDescription("Mínimo de 8 caracteres, com letra e número.");
+
+  await senha.fill("senhaDeTeste1");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  await expect(senha).toHaveValue("");
 });
 
 /* O foco vai à Senha, com o texto selecionado, e o aviso a descreve, sem marcá-la como errada (#77). A resposta é simulada, para não
@@ -515,6 +558,61 @@ test("sem conexão ao entrar, o foco continua no botão (#77)", async ({ page })
   await expect(botao).toBeFocused();
   await expect(senha).toHaveAccessibleDescription("");
 });
+
+/* A letra maior do navegador muda o rem, como aqui. O teste não conta linhas: com a Poppins, o logotipo mede 327 px, o mesmo espaço que
+   sobra a 375 px, e a quebra muda com o sistema (#90) */
+for (const largura of [320, 375]) {
+  for (const [nome, estilo] of [
+    ["a letra da loja", ""],
+    ["letra de máquina", "* { font-family: monospace !important }"],
+    ["letra larga", "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; letter-spacing: 2px }"],
+    ["letra estreita", "* { font-family: 'Arial Narrow', 'Liberation Sans Narrow', sans-serif !important; letter-spacing: -1px }"],
+  ] as const) {
+    test(`a 200% em ${largura} px, com ${nome}, o logotipo e o menu cabem e o nome não parte (#90)`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 812 });
+      await page.goto("/entrar");
+      const topo = page.locator("#root > header.topo");
+      await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+      await page.addStyleTag({ content: `html { font-size: 200% } ${estilo}` });
+      const logo = topo.getByRole("link", { name: /^Headset\s?store$/ });
+      const menu = topo.getByRole("button", { name: "Abrir menu" });
+      const cabe = (caixa: { x: number; width: number }, oque: string) => {
+        expect(caixa.x, oque).toBeGreaterThanOrEqual(0);
+        expect(caixa.x + caixa.width, oque).toBeLessThanOrEqual(largura);
+      };
+      cabe((await menu.boundingBox())!, "o menu");
+      /* O fone, "Headset" e "store", cada um com o retângulo do texto */
+      const partes = await logo.evaluate((a) => {
+        const textos = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+        const achados: { texto: string; x: number; y: number; width: number; height: number }[] = [];
+        while (textos.nextNode()) {
+          const no = textos.currentNode as Text;
+          const texto = no.data.trim();
+          if (!texto) continue;
+          const trecho = document.createRange();
+          trecho.setStart(no, no.data.indexOf(texto));
+          trecho.setEnd(no, no.data.indexOf(texto) + texto.length);
+          const { x, y, width, height } = trecho.getBoundingClientRect();
+          achados.push({ texto, x, y, width, height });
+        }
+        return achados;
+      });
+      expect(partes.map((p) => p.texto)).toEqual(["🎧", "Headset", "store"]);
+      for (const parte of partes) {
+        expect(parte.width, parte.texto).toBeGreaterThan(0);
+        cabe(parte, parte.texto);
+      }
+      const [, headset, store] = partes;
+      expect(Math.abs(headset.y - store.y), "o nome fica numa linha só").toBeLessThan(headset.height / 2);
+      expect(Math.abs(headset.x + headset.width - store.x), "o store vem colado no Headset").toBeLessThan(10);
+      await semRolagemLateral(page);
+      await menu.click();
+      await expect(topo.getByRole("button", { name: "Fechar menu" })).toBeVisible();
+      await logo.click();
+      await expect(page).toHaveURL(/\/$/);
+    });
+  }
+}
 
 /* Cabeçalho: todo alvo com pelo menos 44 px de altura, nas rotas principais, nos 2 temas, com o menu aberto no celular (#64).
    A altura do cabeçalho no desktop fica em até 65 px: era 57, e a Decisão LIDER D10 pede o ok do responsável acima de +8 px */

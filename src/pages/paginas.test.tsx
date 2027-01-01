@@ -97,6 +97,36 @@ describe("Tentar de novo", () => {
     expect(screen.queryByRole("button", { name: /Tentar de novo|Carregando/ })).toBeNull();
   });
 
+  it("no admin, a lista anterior sai da tela quando a busca falha, e a nova entra no lugar (#89)", async () => {
+    const lista = "/api/products?all=1&sort=novidades&page=1";
+    rotas[lista] = () => json({ ...pagina, pages: 2 });
+    montar("/admin/produtos", <AdminProdutos />);
+    await screen.findByText("Headset Kitty");
+    const buscar = (texto: string) => {
+      fireEvent.change(screen.getByLabelText("Buscar produto"), { target: { value: texto } });
+      fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+    };
+    buscar("azul");
+    const botao = await screen.findByRole("button", { name: "Tentar de novo" });
+    const semLista = () => expect([screen.queryByRole("table"), screen.queryByRole("navigation", { name: "Páginas" })]).toEqual([null, null]);
+    semLista();
+    /* Durante a nova tentativa, também não */
+    rotas[`${lista}&q=azul`] = () => json({ ...pagina, items: [{ ...pagina.items[0], name: "Headset Azul" }] });
+    fireEvent.click(botao);
+    expect(screen.getByRole("button", { name: "Carregando…" })).toBe(botao);
+    semLista();
+    await screen.findByText("Headset Azul");
+    expect(screen.queryByText("Headset Kitty")).toBeNull();
+
+    /* Sem resultado e depois com erro: o "Nenhum produto" também sai */
+    rotas[`${lista}&q=nada`] = () => json({ ...pagina, items: [], total: 0 });
+    buscar("nada");
+    await screen.findByText("Nenhum produto encontrado");
+    buscar("verde");
+    await screen.findByRole("button", { name: "Tentar de novo" });
+    expect(screen.queryByText("Nenhum produto encontrado")).toBeNull();
+  });
+
   it("trocar de pedido durante a tentativa não mostra a falha do primeiro no segundo (#84)", async () => {
     montar("/pedidos/:id", <><Link to="/pedidos/2">outro</Link><PedidoDetalhe /></>);
     await screen.findByRole("heading", { name: "Não foi possível carregar o pedido" });
@@ -300,6 +330,34 @@ describe("entrar e criar conta: foco no primeiro campo com erro (#77)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     await screen.findByText("Erro interno.");
     expect(screen.queryByRole("link", { name: "Entrar na sua conta" })).toBeNull();
+  });
+
+  it("ao trocar de tela, a senha fica vazia e o e-mail continua; em Entrar, o foco vai à Senha só com o e-mail pronto (#88)", async () => {
+    const descricao = () => document.getElementById(campo("password").getAttribute("aria-describedby") ?? "")?.textContent;
+    montar("/cadastro", <Entrar modo="cadastro" />, <Route path="/entrar" element={<Entrar />} />);
+    fireEvent.click(screen.getByRole("link", { name: "Entrar" }));
+    expect(document.activeElement).not.toBe(campo("password"));
+    fireEvent.click(screen.getByRole("link", { name: "Criar conta" }));
+    preencher({ email: usuario.email, password: "senha1234" });
+    const descricaoNoFoco: unknown[] = [];
+    campo("password").addEventListener("focus", () => descricaoNoFoco.push(descricao()));
+    fireEvent.click(screen.getByRole("link", { name: "Entrar" }));
+    expect([campo("email").value, campo("password").value]).toEqual([usuario.email, ""]);
+    /* A descrição já está lá quando o foco chega, segue o e-mail e dá lugar ao erro */
+    expect(descricaoNoFoco).toEqual([`Entrando como ${usuario.email}`]);
+    expect(document.activeElement).toBe(campo("password"));
+    preencher({ email: "outro@exemplo.com" });
+    expect(descricao()).toBe("Entrando como outro@exemplo.com");
+    preencher({ email: "" });
+    expect(descricao()).toBeUndefined();
+    preencher({ email: usuario.email });
+    rotas["/api/auth/login"] = () => json({ error: "E-mail ou senha incorretos." }, 401);
+    preencher({ password: "senha5678" });
+    enviar("Entrar");
+    await screen.findByRole("alert");
+    expect(descricao()).toBe("E-mail ou senha incorretos.");
+    fireEvent.click(screen.getByRole("link", { name: "Criar conta" }));
+    expect([campo("email").value, campo("password").value]).toEqual([usuario.email, ""]);
   });
 });
 /* fim de paginas.test.tsx */

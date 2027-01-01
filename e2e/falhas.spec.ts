@@ -188,12 +188,49 @@ for (const [nome, estilo] of [
     await expect(botao).toHaveText("Carregando…", { useInnerText: true });
     expect(await tamanho(), "o botão não muda de tamanho").toEqual(parado);
     expect(await botao.evaluate((b) => b.scrollWidth <= b.clientWidth), "o texto cabe no botão").toBe(true);
-    /* Um em cada linha deixaria um vão no botão */
-    const meios = await botao.evaluate((b) => [...b.children].map((c) => c.getBoundingClientRect()).map((r) => Math.round(r.top + r.height / 2)));
-    expect(meios[0], "os dois textos ficam no mesmo lugar").toBe(meios[1]);
+    /* Um em cada linha, ou lado a lado, deixaria um vão no botão */
+    const distancia = await botao.evaluate((b) => {
+      const [a, c] = [...b.children].map((filho) => filho.getBoundingClientRect());
+      return Math.hypot(a.left + a.width / 2 - c.left - c.width / 2, a.top + a.height / 2 - c.top - c.height / 2);
+    });
+    expect(distancia, "os dois textos têm o mesmo centro").toBeLessThan(1);
     liberar();
     await expect(botao).toHaveAccessibleName("Tentar de novo");
     expect(await tamanho()).toEqual(parado);
   });
 }
+/* A lista já na tela e a busca seguinte sem rede: o botão fica no mesmo lugar, e nada da lista anterior sobra (#89) */
+test("no admin, a busca que falha não deixa a lista anterior embaixo do erro, a 375 px (#89)", async ({ page }) => {
+  await comoAdmin(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/admin/produtos");
+  const tabela = page.getByRole("table");
+  await expect(tabela).toBeVisible();
+  let liberar: () => void = () => {};
+  let falhar = true;
+  let espera = Promise.resolve();
+  await page.route("**/api/products?all=1**", async (rota) => {
+    await espera;
+    return falhar ? rota.abort("connectionrefused") : rota.continue();
+  });
+  await page.getByLabel("Buscar produto").fill("kitty");
+  await page.keyboard.press("Enter");
+  const botao = page.locator(".tentar-de-novo");
+  await expect(botao).toHaveAccessibleName("Tentar de novo");
+  await expect(tabela).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Páginas" })).toHaveCount(0);
+  const antes = await botao.boundingBox();
+
+  falhar = false;
+  espera = new Promise((resolve) => (liberar = resolve));
+  await botao.focus();
+  await page.keyboard.press("Enter");
+  await expect(botao).toHaveAccessibleName("Carregando…");
+  await expect(tabela).toHaveCount(0);
+  await expect(botao).toBeFocused();
+  expect(await botao.boundingBox(), "o botão não sai do lugar").toEqual(antes);
+  liberar();
+  await expect(tabela).toContainText(/kitty/i);
+  await expect(page.getByRole("heading", { name: "Produtos", exact: true })).toBeFocused();
+});
 /* fim de falhas.spec.ts */
