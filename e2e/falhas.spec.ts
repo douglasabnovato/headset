@@ -86,7 +86,7 @@ for (const [caminho, rotaApi, titulo, json] of [
     });
     await page.goto(caminho);
     const botao = page.locator("#conteudo").getByRole("button");
-    await expect(botao).toHaveText("Tentar de novo");
+    await expect(botao).toHaveAccessibleName("Tentar de novo");
     for (const b of await page.locator(".vazio .btn").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     for (let i = 0; i < 20 && !(await botao.evaluate((b) => b === document.activeElement)); i += 1) await page.keyboard.press("Tab");
 
@@ -94,14 +94,14 @@ for (const [caminho, rotaApi, titulo, json] of [
       espera = new Promise((resolve) => (liberar = resolve));
       falhar = !ultima;
       await page.keyboard.press("Enter");
-      await expect(botao).toHaveText("Carregando…");
+      await expect(botao).toHaveAccessibleName("Carregando…");
       await expect(botao).toBeFocused();
       await expect(botao).toHaveAttribute("aria-disabled", "true");
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(violations.map((v) => v.id)).toEqual([]);
       liberar();
       if (ultima) break;
-      await expect(botao).toHaveText("Tentar de novo");
+      await expect(botao).toHaveAccessibleName("Tentar de novo");
       await expect(botao).toBeFocused();
     }
     await expect(page.getByRole("heading", { name: titulo })).toBeFocused();
@@ -130,7 +130,7 @@ for (const [caminho, rotaApi, titulo] of [
     });
     await page.goto(caminho);
     const botao = page.locator(".tentar-de-novo");
-    await expect(botao).toHaveText("Tentar de novo");
+    await expect(botao).toHaveAccessibleName("Tentar de novo");
     for (let i = 0; i < 40 && !(await botao.evaluate((b) => b === document.activeElement)); i += 1) await page.keyboard.press("Tab");
     await expect(botao).toBeFocused();
     const parado = (await botao.boundingBox())!;
@@ -140,7 +140,7 @@ for (const [caminho, rotaApi, titulo] of [
       espera = new Promise((resolve) => (liberar = resolve));
       falhar = !ultima;
       await page.keyboard.press("Enter");
-      await expect(botao).toHaveText("Carregando…");
+      await expect(botao).toHaveAccessibleName("Carregando…");
       await expect(botao).toBeFocused();
       expect((await botao.boundingBox())!.width, "o botão não muda de largura").toBe(parado.width);
       if (!ultima) {
@@ -149,11 +149,51 @@ for (const [caminho, rotaApi, titulo] of [
       }
       liberar();
       if (ultima) break;
-      await expect(botao).toHaveText("Tentar de novo");
+      await expect(botao).toHaveAccessibleName("Tentar de novo");
       await expect(botao).toBeFocused();
     }
     await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeFocused();
     await expect(botao).toHaveCount(0);
+  });
+}
+/* A fonte muda com o sistema de quem visita: a largura não pode depender dela (#84) */
+for (const [nome, estilo] of [
+  ["letra de máquina", "* { font-family: monospace !important }"],
+  ["letra larga", "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; letter-spacing: 2px }"],
+  ["letra estreita", "* { font-family: 'Arial Narrow', 'Liberation Sans Narrow', sans-serif !important; letter-spacing: -1px }"],
+  ["letra a 200%", "html { font-size: 200% }"],
+] as const) {
+  test(`com ${nome}, Tentar de novo não muda de tamanho e mostra um texto só (#84)`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    let liberar: () => void = () => {};
+    let espera = Promise.resolve();
+    await page.route(LISTAGEM, async (rota) => {
+      await espera;
+      return rota.abort("connectionrefused");
+    });
+    await page.goto("/");
+    await page.addStyleTag({ content: estilo });
+    const botao = page.locator(".tentar-de-novo");
+    await expect(botao).toHaveAccessibleName("Tentar de novo");
+    await expect(botao).toHaveText("Tentar de novo", { useInnerText: true });
+    const tamanho = async () => {
+      const { width, height } = (await botao.boundingBox())!;
+      return { width, height };
+    };
+    const parado = await tamanho();
+    expect(parado.height).toBeGreaterThanOrEqual(44);
+    espera = new Promise((resolve) => (liberar = resolve));
+    await botao.click();
+    await expect(botao).toHaveAccessibleName("Carregando…");
+    await expect(botao).toHaveText("Carregando…", { useInnerText: true });
+    expect(await tamanho(), "o botão não muda de tamanho").toEqual(parado);
+    expect(await botao.evaluate((b) => b.scrollWidth <= b.clientWidth), "o texto cabe no botão").toBe(true);
+    /* Um em cada linha deixaria um vão no botão */
+    const meios = await botao.evaluate((b) => [...b.children].map((c) => c.getBoundingClientRect()).map((r) => Math.round(r.top + r.height / 2)));
+    expect(meios[0], "os dois textos ficam no mesmo lugar").toBe(meios[1]);
+    liberar();
+    await expect(botao).toHaveAccessibleName("Tentar de novo");
+    expect(await tamanho()).toEqual(parado);
   });
 }
 /* fim de falhas.spec.ts */

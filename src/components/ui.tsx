@@ -29,12 +29,13 @@ export function Vazio({ titulo, texto, acao, tituloRef }: { titulo: string; text
 }
 
 /* Enquanto tenta, o botão fica na tela com aria-disabled: o atributo disabled tiraria o foco dele, e a cor
-   de desativado deixaria o "Carregando…" difícil de ler (#78). */
+   de desativado deixaria o "Carregando…" difícil de ler (#78). Os dois textos ocupam o mesmo lugar, e só um aparece
+   e é lido: a largura é a do maior, com qualquer fonte ou tamanho de letra (#84). */
 export function TentarDeNovo({ tentando, tentar, botao, cor = "btn-primary" }: Pick<ReturnType<typeof useNovaTentativa>, "tentando" | "tentar" | "botao"> & { cor?: string }) {
   return (
     <button type="button" ref={botao} className={`btn ${cor} tentar-de-novo`} aria-disabled={tentando} onClick={tentar}>
-      {tentando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
-      {tentando ? "Carregando…" : "Tentar de novo"}
+      <span aria-hidden={tentando}>Tentar de novo</span>
+      <span aria-hidden={!tentando}><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Carregando…</span>
     </button>
   );
 }
