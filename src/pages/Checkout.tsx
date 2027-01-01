@@ -18,7 +18,7 @@ import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import CartList, { Resumo } from "../components/CartList";
 import { Campo, TentarDeNovo, Vazio } from "../components/ui";
 import { bandeira, mascaras, soDigitos, validarCheckout, type DadosCheckout } from "../lib/validators";
-import { moeda } from "../lib/format";
+import { moeda, moedaQueQuebra } from "../lib/format";
 
 type Erros = Partial<Record<keyof DadosCheckout, string>>;
 const ORDEM: (keyof DadosCheckout)[] = ["nome", "email", "telefone", "cep", "rua", "numero", "bairro", "cidade", "uf", "cartao", "titular", "validade", "cvv"];
@@ -169,7 +169,7 @@ export default function Checkout() {
   const band = bandeira(dados.cartao);
 
   return (
-    <div className="row g-4">
+    <div className="row g-4 compra">
       <div className="col-lg-7">
         <h1 className="h3 mb-3" ref={titulo} tabIndex={-1}>Finalizar compra</h1>
         <div className="alert alert-info py-2">Loja de demonstração: não use dados pessoais reais. O pagamento é simulado e nada será entregue.</div>
@@ -210,7 +210,7 @@ export default function Checkout() {
           </div></fieldset>
 
           <button type="submit" className="btn btn-game btn-lg w-100" disabled={enviando || cotando || !cotacao}>
-            {enviando ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Processando pagamento…</> : `Fechar pedido${cotacao ? ` · ${moeda(cotacao.totalCents)}` : ""}`}
+            {enviando ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Processando pagamento…</> : <>Fechar pedido{cotacao && <> · <span className="d-inline-block">{moedaQueQuebra(cotacao.totalCents)}</span></>}</>}
           </button>
           <p className="visually-hidden" role="status">{enviando ? "Processando pagamento" : ""}</p>
         </form>
