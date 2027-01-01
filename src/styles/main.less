@@ -334,18 +334,19 @@ body {
   }
 }
 /* Com a letra a 200%, a foto e o preço deixavam até 10 px para a quantidade (#97). A partir de 576 px, o meio pede 9rem, o bastante para ela: se não
-   couber ao lado da foto e do preço, a linha quebra. Com a letra normal, cabe */
+   couber ao lado da foto e do preço, a linha quebra. Com a letra normal, cabe. Os 144 px são o mínimo porque os botões têm tamanho fixo, e a letra de
+   máquina encolhe o rem: com 117 px, o meio espremia a quantidade */
 @media (min-width: 576px) {
   .lista-carrinho__item { flex-wrap: wrap; }
-  .lista-carrinho__info { flex-basis: 9rem; }
+  .lista-carrinho__info { flex-basis: ~"max(9rem, 144px)"; }
   .lista-carrinho__preco { margin-inline-start: auto; }
 }
 /* O − e o + com 44 × 44 px, o alvo de toque da casa, no carrinho, no checkout e na página do produto (#57; R19 de UX/UI do #58).
    Antes, input-group-sm, com cerca de 28 × 31 px. A largura passa de 128 para 140 px: no carrinho, com o gap e o "Remover" (72 px),
    a linha usa 228 px e cabe nos 262 px do bloco a 320 px. Os sinais crescem para 1.125rem, para acompanhar o alvo */
 /* A peça não quebra e cresce com a letra: a 200%, os botões cresciam dentro dos 140 px e o + caía sozinho (#97). Os 140 px são o mínimo: com letra de
-   máquina, o navegador encolhe o rem, mas os botões seguem com 44 px, e o número não cabia */
-.quantidade { width: ~"max(8.75rem, 140px)"; max-width: 100%; &.input-group { flex-wrap: nowrap; } .btn { min-width: 44px; min-height: 44px; font-size: 1.125rem; } .form-control { min-height: 44px; padding-inline: 0.25rem; } input { -moz-appearance: textfield; &::-webkit-inner-spin-button { -webkit-appearance: none; } } }
+   máquina, o navegador encolhe o rem, mas os botões seguem com 44 px, e o número não cabia. O recuo menor nos botões e no campo deixa lugar para o número a 200% em 320 px */
+.quantidade { width: ~"max(8.75rem, 140px)"; max-width: 100%; &.input-group { flex-wrap: nowrap; } .btn { min-width: 44px; min-height: 44px; padding-inline: 0.25rem; font-size: 1.125rem; } .form-control { min-height: 44px; padding-inline: 0.25rem; } input { -moz-appearance: textfield; &::-webkit-inner-spin-button { -webkit-appearance: none; } } }
 /* Home: todos os botões com 44 px de altura, o alvo de toque da casa (#61). Antes, 38 px (btn padrão) e 35 × 38 na paginação.
    Só pelas classes da home (o destaque, o card e a paginação da vitrine), sem regra global em .btn (Decisão LIDER do #61) */
 .destaque__acoes .btn, .produto-card__adicionar { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

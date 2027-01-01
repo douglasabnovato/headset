@@ -271,9 +271,12 @@ for (const [nome, estilo] of LETRAS) test(`a 200% no celular, com ${nome}, as bu
   }
 });
 
-/* O −, o número e o + são uma peça só: nunca se separam, e o número cabe no campo (#97). A quinta letra é mais larga que a de qualquer sistema */
-const MAIS_LARGA = ["letra de máquina bem larga", "* { font-family: monospace !important; letter-spacing: 6px }"] as const;
-for (const tamanho of [100, 200]) for (const [nome, estilo] of [...LETRAS, MAIS_LARGA]) test(`a ${tamanho}%, com ${nome}, o −, o número e o + ficam juntos no produto, no carrinho e no checkout (#97)`, async ({ page }) => {
+/* O −, o número e o + são uma peça só: nunca se separam, e o número cabe no campo (#97). As duas a mais são mais largas que as de qualquer sistema */
+const MAIS_LARGAS = [
+  ["letra de máquina bem larga", "* { font-family: monospace !important; letter-spacing: 6px }"],
+  ["letra larga e bem espaçada", "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; letter-spacing: 6px }"],
+] as const;
+for (const tamanho of [100, 200]) for (const [nome, estilo] of [...LETRAS, ...MAIS_LARGAS]) test(`a ${tamanho}%, com ${nome}, o −, o número e o + ficam juntos no produto, no carrinho e no checkout (#97)`, async ({ page }) => {
   test.setTimeout(120_000);
   await comoCliente(page);
   await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
@@ -302,11 +305,12 @@ for (const tamanho of [100, 200]) for (const [nome, estilo] of [...LETRAS, MAIS_
           valor: campo.value,
           linhas: new Set([menos, numero, soma].map((r) => Math.round(r.top))).size,
           alvos: [menos.width, menos.height, soma.width, soma.height].every((lado) => lado >= 44),
-          sobra: Math.round(campo.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - texto) >= 0,
+          sobra: campo.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) >= texto,
+          inteira: Math.round(grupo.getBoundingClientRect().width) >= 140,
           naTela: soma.right <= document.documentElement.clientWidth && soma.right <= grupo.parentElement!.getBoundingClientRect().right + 1,
         };
       });
-      expect(peca, `${rota} a ${largura} px`).toEqual({ valor: "12", linhas: 1, alvos: true, sobra: true, naTela: true });
+      expect(peca, `${rota} a ${largura} px`).toEqual({ valor: "12", linhas: 1, alvos: true, sobra: true, inteira: true, naTela: true });
     }
   }
 });
