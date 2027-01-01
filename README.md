@@ -30,7 +30,7 @@ Loja de fones de ouvido construída a partir do teste técnico **Full Stack** (o
 
 ## Como rodar
 
-Requisitos: **Node.js 22** (o do CI; no 20, só a partir do 20.19) e npm.
+Requisitos: **Node.js 22** (o do CI; no 20, só a partir do 20.19) e npm. Os testes do front (`npm test`) pedem mais: 22.22.2 ou mais novo no 22, ou 24.15 ou mais novo no 24, por causa do jsdom.
 
 ```bash
 git clone https://github.com/douglasabnovato/headset.git
