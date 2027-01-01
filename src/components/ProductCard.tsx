@@ -3,7 +3,7 @@
  */
 import { Link } from "react-router-dom";
 import { CONEXOES, TIPOS, type Produto } from "../api/client";
-import { moeda } from "../lib/format";
+import { moedaQueQuebra } from "../lib/format";
 import { retrato, useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 
@@ -26,8 +26,8 @@ export default function ProductCard({ produto }: { produto: Produto }) {
         <p className="produto-card__meta">{TIPOS[produto.type]} · {CONEXOES[produto.connection]}</p>
         <h2 className="produto-card__nome h6"><Link to={`/produto/${produto.slug}`} className="stretched-link-titulo">{produto.name}</Link> <span className="produto-card__cor">{produto.color}</span></h2>
         <p className="mb-1">
-          {produto.compareAtCents && <s className="text-body-secondary small me-2"><span className="visually-hidden">De </span>{moeda(produto.compareAtCents)}</s>}
-          <strong className="produto-card__preco"><span className="visually-hidden">Por </span>{moeda(produto.priceCents)}</strong>
+          {produto.compareAtCents && <s className="text-body-secondary small me-2"><span className="visually-hidden">De </span>{moedaQueQuebra(produto.compareAtCents)}</s>}
+          <strong className="produto-card__preco"><span className="visually-hidden">Por </span>{moedaQueQuebra(produto.priceCents)}</strong>
         </p>
         <p className="small mb-3">
           {esgotado ? <span className="badge text-bg-secondary">Esgotado</span> : produto.stock < 5 ? <span className="badge text-bg-warning">{produto.stock === 1 ? "Última unidade" : `Últimas ${produto.stock} unidades`}</span> : produto.priceCents >= 29900 ? <span className="badge badge-frete">Frete grátis</span> : <span className="text-body-secondary">Em estoque</span>}

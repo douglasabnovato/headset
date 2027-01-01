@@ -5,7 +5,7 @@
  */
 import { Link } from "react-router-dom";
 import type { Produto } from "../../api/client";
-import { moeda } from "../../lib/format";
+import { moedaQueQuebra } from "../../lib/format";
 import { retrato, useCart } from "../../context/CartContext";
 import { useToast } from "../../context/ToastContext";
 import { Carregando } from "../ui";
@@ -51,8 +51,8 @@ export default function Headset({ produto }: { produto: Produto | null }) {
       <div className="destaque__detalhes">
         <span className="selo-frete">Frete grátis</span>
         <h1 id="destaque-titulo" className="destaque__titulo">{produto.name} <small>{produto.color}</small></h1>
-        {produto.compareAtCents && <p className="preco-de"><span className="visually-hidden">De </span>{moeda(produto.compareAtCents)}</p>}
-        <p className="preco-por"><span className="visually-hidden">Por </span>{moeda(produto.priceCents)}</p>
+        {produto.compareAtCents && <p className="preco-de"><span className="visually-hidden">De </span>{moedaQueQuebra(produto.compareAtCents)}</p>}
+        <p className="preco-por"><span className="visually-hidden">Por </span>{moedaQueQuebra(produto.priceCents)}</p>
         <p className="destaque__oferta">Oferta válida enquanto durar o estoque!</p>
         <button type="button" className="btn btn-game" onClick={comprar} disabled={semEstoque}>{semEstoque ? "Esgotado" : "Adicionar ao carrinho"}</button>
         <p className="estoque"><span className={`estoque__bola ${semEstoque ? "estoque__bola--zero" : ""}`} aria-hidden="true" />{semEstoque ? "Sem estoque no momento." : `${produto.stock > 50 ? "50+" : produto.stock} unidades em estoque.`}</p>
