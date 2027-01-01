@@ -44,7 +44,7 @@
     "concurrently": "^9.2.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "jsdom": "^26.1.0",
+    "jsdom": "31.3.0",
     "less": "^4.4.0",
     "sass": "^1.108.1",
     "typescript": "^5.9.0",
