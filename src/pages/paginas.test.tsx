@@ -332,16 +332,30 @@ describe("entrar e criar conta: foco no primeiro campo com erro (#77)", () => {
     expect(screen.queryByRole("link", { name: "Entrar na sua conta" })).toBeNull();
   });
 
-  it("ao trocar de tela, a senha fica vazia e o e-mail continua; em Entrar, o foco vai à Senha só com o e-mail pronto (#88)", () => {
+  it("ao trocar de tela, a senha fica vazia e o e-mail continua; em Entrar, o foco vai à Senha só com o e-mail pronto (#88)", async () => {
+    const descricao = () => document.getElementById(campo("password").getAttribute("aria-describedby") ?? "")?.textContent;
     montar("/cadastro", <Entrar modo="cadastro" />, <Route path="/entrar" element={<Entrar />} />);
     fireEvent.click(screen.getByRole("link", { name: "Entrar" }));
     expect(document.activeElement).not.toBe(campo("password"));
     fireEvent.click(screen.getByRole("link", { name: "Criar conta" }));
     preencher({ email: usuario.email, password: "senha1234" });
+    const descricaoNoFoco: unknown[] = [];
+    campo("password").addEventListener("focus", () => descricaoNoFoco.push(descricao()));
     fireEvent.click(screen.getByRole("link", { name: "Entrar" }));
     expect([campo("email").value, campo("password").value]).toEqual([usuario.email, ""]);
+    /* A descrição já está lá quando o foco chega, segue o e-mail e dá lugar ao erro */
+    expect(descricaoNoFoco).toEqual([`Entrando como ${usuario.email}`]);
     expect(document.activeElement).toBe(campo("password"));
+    preencher({ email: "outro@exemplo.com" });
+    expect(descricao()).toBe("Entrando como outro@exemplo.com");
+    preencher({ email: "" });
+    expect(descricao()).toBeUndefined();
+    preencher({ email: usuario.email });
+    rotas["/api/auth/login"] = () => json({ error: "E-mail ou senha incorretos." }, 401);
     preencher({ password: "senha5678" });
+    enviar("Entrar");
+    await screen.findByRole("alert");
+    expect(descricao()).toBe("E-mail ou senha incorretos.");
     fireEvent.click(screen.getByRole("link", { name: "Criar conta" }));
     expect([campo("email").value, campo("password").value]).toEqual([usuario.email, ""]);
   });

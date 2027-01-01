@@ -24,6 +24,8 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
   const [recusado, setRecusado] = useState(false);
   /* A API respondeu que o e-mail já tem conta (409): o aviso leva a Entrar (#81) */
   const [jaTemConta, setJaTemConta] = useState(false);
+  /* Entrar abriu com o e-mail pronto: trazido de Criar conta (#88) ou posto pelo navegador, se ele preencher antes de a tela montar */
+  const [comEmail, setComEmail] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const cadastro = modo === "cadastro";
@@ -36,9 +38,13 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
     setJaTemConta(false);
     /* A senha de uma tela quase nunca serve na outra; o e-mail continua. Com ele pronto, em Entrar só falta a Senha (#88) */
     setF((antes) => ({ ...antes, password: "" }));
-    const campo = (nome: string) => form.current?.querySelector<HTMLInputElement>(`[name='${nome}']`);
-    if (!cadastro && campo("email")?.value) campo("password")?.focus();
+    setComEmail(!cadastro && !!form.current?.querySelector<HTMLInputElement>("[name='email']")?.value);
   }, [cadastro]);
+
+  /* Num efeito à parte, para o foco chegar com a descrição já na tela: o leitor de tela pula o campo do e-mail e diz qual é */
+  useEffect(() => {
+    if (comEmail) form.current?.querySelector<HTMLInputElement>("[name='password']")?.focus();
+  }, [comEmail]);
 
   useEffect(() => {
     if (user) navegar(voltar, { replace: true });
@@ -107,7 +113,8 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
         <form ref={form} onSubmit={enviar} noValidate className="d-grid gap-3">
           {cadastro && <Campo nome="name" rotulo="Nome completo" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} erro={erros.name} />}
           <Campo nome="email" rotulo="E-mail" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} erro={erros.email} />
-          <Campo nome="password" rotulo="Senha" type="password" autoComplete={cadastro ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} erro={erros.password} aviso={geral && recusado ? "auth-aviso" : undefined} ajuda={cadastro ? "Mínimo de 8 caracteres, com letra e número." : undefined} />
+          <Campo nome="password" rotulo="Senha" type="password" autoComplete={cadastro ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} erro={erros.password} aviso={geral && recusado ? "auth-aviso" : comEmail && f.email ? "auth-como" : undefined} ajuda={cadastro ? "Mínimo de 8 caracteres, com letra e número." : undefined} />
+          {comEmail && f.email && <span id="auth-como" hidden>Entrando como {f.email}</span>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={enviando}>
             {enviando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
             {cadastro ? "Criar conta" : "Entrar"}
