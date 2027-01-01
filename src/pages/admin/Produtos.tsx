@@ -59,7 +59,7 @@ export default function AdminProdutos() {
           <Link to="/admin/produtos/novo" className="btn btn-primary">+ Novo produto</Link>
         </div>
       </div>
-      <form className="d-flex gap-2 mb-3" role="search" onSubmit={(e) => { e.preventDefault(); setPagina(1); setBusca(q.trim()); }}>
+      <form className="busca-admin d-flex gap-2 mb-3" role="search" onSubmit={(e) => { e.preventDefault(); setPagina(1); setBusca(q.trim()); }}>
         <label htmlFor="adm-busca" className="visually-hidden">Buscar produto</label>
         <input id="adm-busca" type="search" className="form-control" placeholder="Buscar por nome, cor ou descrição" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn btn-outline-secondary" type="submit">Buscar</button>

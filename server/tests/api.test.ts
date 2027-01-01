@@ -78,6 +78,11 @@ describe("autenticação", () => {
     expect((await request(app).post("/api/auth/login").send({ email: "admin@headset.dev", password: "Admin@123" })).status).toBe(200);
   });
 
+  it("com limitarAcesso desligado, a 11ª tentativa passa nas duas rotas (#87)", async () => {
+    const tentar = (rota: string) => request(ctx.app).post(`/api/auth/${rota}`).send({});
+    for (const rota of ["register", "login"]) for (let i = 1; i <= 11; i += 1) expect((await tentar(rota)).status, `${rota} ${i}`).toBe(422);
+  });
+
   it("com o limite de login gasto, Criar conta continua livre (#87)", async () => {
     const { app } = criarApp({ db: ctx.db });
     const entrar = () => request(app).post("/api/auth/login").send({ email: "admin@headset.dev", password: "errada123" });

@@ -52,10 +52,10 @@ export default function Header() {
             <span className="navbar-toggler-icon" />
           </button>
           <div className={`collapse navbar-collapse ${menuAberto ? "show" : ""}`} id="menu-principal">
-            <form className="busca d-flex my-2 my-xl-0 mx-xl-2 flex-grow-1" role="search" onSubmit={buscar}>
+            <form className="busca d-flex gap-2 my-2 my-xl-0 mx-xl-2 flex-grow-1" role="search" onSubmit={buscar}>
               <label htmlFor="busca-topo" className="visually-hidden">Buscar headphones</label>
               <input id="busca-topo" className="form-control" type="search" placeholder="Modelo, cor ou tipo" value={busca} onChange={(e) => setBusca(e.target.value)} />
-              <button className="btn btn-primary ms-2" type="submit">Buscar</button>
+              <button className="btn btn-primary" type="submit">Buscar</button>
             </form>
             <ul className="navbar-nav ms-auto align-items-xl-center gap-xl-1" onClick={() => setMenuAberto(false)}>
               <li className="nav-item"><NavLink className="nav-link" to="/desejos">Desejos{desejos.length > 0 && <span className="badge text-bg-secondary ms-1">{desejos.length}</span>}</NavLink></li>

@@ -238,4 +238,32 @@ test("a caixa da tabela de vendas só recebe foco quando há o que rolar (#93)",
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   await expect(caixa).toHaveAttribute("tabindex", "0");
 });
+
+/* O botão desce de linha antes de o campo ficar estreito demais para se ler o que foi digitado */
+for (const [nome, estilo] of LETRAS) test(`a 200% no celular, com ${nome}, as buscas do menu e do admin mostram o que se digita`, async ({ page }) => {
+  await comoAdmin(page);
+  for (const largura of [320, 375]) {
+    await page.setViewportSize({ width: largura, height: 812 });
+    await abrir(page, TELAS[2], estilo);
+    await page.getByRole("button", { name: "Abrir menu" }).click();
+    for (const rotulo of ["Buscar headphones", "Buscar produto"]) {
+      const campo = page.getByLabel(rotulo, { exact: true });
+      await campo.fill("buds air");
+      const sobra = await campo.evaluate((c: HTMLInputElement) => {
+        const s = getComputedStyle(c);
+        const texto = document.createElement("span");
+        texto.textContent = c.value;
+        texto.style.cssText = `position:absolute;white-space:pre;font-size:${s.fontSize};letter-spacing:${s.letterSpacing}`;
+        c.after(texto);
+        const largo = texto.getBoundingClientRect().width;
+        texto.remove();
+        return Math.round(c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - largo);
+      });
+      expect(sobra, `${rotulo}, a ${largura} px: espaço além de "buds air"`).toBeGreaterThanOrEqual(0);
+      const [caixa, botao] = [(await campo.boundingBox())!, (await page.locator("form", { has: campo }).getByRole("button", { name: "Buscar" }).boundingBox())!];
+      expect(Math.max(caixa.x + caixa.width, botao.x + botao.width), `${rotulo}, a ${largura} px: o campo e o botão cabem na tela`).toBeLessThanOrEqual(largura);
+      if (botao.y > caixa.y + caixa.height - 1) expect(Math.abs(botao.x - caixa.x), `${rotulo}, a ${largura} px: o botão começa na mesma linha do campo`).toBeLessThan(1);
+    }
+  }
+});
 /* fim de letra-grande.spec.ts */
