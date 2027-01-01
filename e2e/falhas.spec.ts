@@ -68,6 +68,21 @@ test("o pedido sem conexão não aparece como perdido, a 375 px (#75)", async ({
   await expect(page.getByRole("heading", { name: "Pedido não encontrado" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
 });
+/* Produto (#104): sem conexão, dá para tentar de novo; quando a API diz que ele não existe, tentar não resolve, e só fica o catálogo */
+test("o produto que não existe não oferece Tentar de novo, nem depois de uma falha de rede", async ({ page }) => {
+  const api = "**/api/products/nao-existe";
+  await page.goto("/produto/nao-existe");
+  await expect(page.getByRole("heading", { name: "Produto não encontrado" })).toBeVisible();
+  await expect(page.locator("#conteudo").getByRole("button")).toHaveCount(0);
+  await page.route(api, (rota) => rota.abort("connectionrefused"));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Não foi possível carregar o produto" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver catálogo" })).toBeVisible();
+  await page.unroute(api);
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.getByRole("heading", { name: "Produto não encontrado" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+});
 /* Só com o teclado, a 320 px: o botão não some, o foco não se perde, e ele tem 44 px (#78) */
 for (const [caminho, rotaApi, titulo, json] of [
   ["/pedidos", "**/api/orders", "Você ainda não fez pedidos", { orders: [] }],
@@ -107,12 +122,13 @@ for (const [caminho, rotaApi, titulo, json] of [
     await expect(page.getByRole("heading", { name: titulo })).toBeFocused();
   });
 }
-/* Catálogo, admin, carrinho e compra, só com o teclado, a 375 px (#84) */
+/* Catálogo, admin, carrinho, compra e produto (#104), só com o teclado, a 375 px (#84) */
 for (const [caminho, rotaApi, titulo] of [
   ["/", LISTAGEM, "Headphones"],
   ["/admin/produtos", "**/api/products?all=1**", "Produtos"],
   ["/carrinho", "**/api/cart/quote", "Carrinho"],
   ["/checkout", "**/api/cart/quote", "Finalizar compra"],
+  ["/produto/headset-kitty-quartz-rosa-quartzo", "**/api/products/headset-kitty-quartz-rosa-quartzo", "Headset Kitty Quartz"],
 ] as const) {
   test(`em ${caminho}, Tentar de novo mantém o lugar de quem usa o teclado (#84)`, async ({ page }) => {
     await comoAdmin(page);
