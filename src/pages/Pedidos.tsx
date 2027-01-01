@@ -62,13 +62,22 @@ export function Pedidos() {
 /* Detalhe de um pedido. */
 export function PedidoDetalhe() {
   const { id } = useParams();
-  const { dados, erro, carregando } = useApi<{ order: Pedido }>(`/orders/${id}`);
+  const { dados, erro, carregando, recarregar } = useApi<{ order: Pedido }>(`/orders/${id}`);
   const o = dados?.order;
   useEffect(() => {
     document.title = `Pedido #${id} · Headset Store`;
   }, [id]);
   if (carregando) return <Carregando texto="Carregando pedido…" />;
-  if (erro || !o) return <Vazio titulo="Pedido não encontrado" texto={erro?.message} acao={<Link to="/pedidos" className="btn btn-primary">Meus pedidos</Link>} />;
+  if (erro?.status === 404) return <Vazio titulo="Pedido não encontrado" texto="Confira o número em Meus pedidos." acao={<Link to="/pedidos" className="btn btn-primary">Meus pedidos</Link>} />;
+  /* Sem conexão ou com erro na API, o pedido pode existir: a tela não diz que ele sumiu (#75) */
+  if (erro || !o) return (
+    <Vazio titulo="Não foi possível carregar o pedido" texto={erro?.message} acao={
+      <div className="d-flex flex-wrap justify-content-center gap-2">
+        <button type="button" className="btn btn-primary" onClick={recarregar}>Tentar de novo</button>
+        <Link to="/pedidos" className="btn btn-outline-primary">Meus pedidos</Link>
+      </div>
+    } />
+  );
   return (
     <section aria-labelledby="pedido-titulo">
       <Link to="/pedidos" className="d-inline-block mb-2">← Meus pedidos</Link>

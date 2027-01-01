@@ -430,7 +430,9 @@ test.describe("celular, só com o teclado", () => {
 /* Cabeçalho: todo alvo com pelo menos 44 px de altura, nas rotas principais, nos 2 temas, com o menu aberto no celular (#64).
    A altura do cabeçalho no desktop fica em até 65 px: era 57, e a Decisão LIDER D10 pede o ok do responsável acima de +8 px */
 async function alvosDoCabecalho(page: Page, largura: number) {
-  const topo = page.locator("header.topo");
+  /* O cabeçalho da loja, filho direto do #root. Na vitrine, o esqueleto do index.html tem outro header.topo, sem links, que fica na
+     tela até a imagem do destaque pintar (até 2,5 s): o teste media esse e achava 0 alvos */
+  const topo = page.locator("#root > header.topo");
   await topo.waitFor();
   if (largura < 1200) {
     const abrir = page.getByRole("button", { name: "Abrir menu" });

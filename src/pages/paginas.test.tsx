@@ -1,5 +1,5 @@
 /*
- * paginas.test.tsx · Carrinho sem cotação, lista de desejos com preço novo, "Comprar de novo" e checkout com a sessão vencida.
+ * paginas.test.tsx · Carrinho sem cotação, lista de desejos com preço novo, "Comprar de novo", pedido que não carrega e checkout com a sessão vencida.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -13,7 +13,7 @@ import Carrinho from "./Carrinho";
 import Checkout from "./Checkout";
 import Desejos from "./Desejos";
 import Entrar from "./Entrar";
-import { Pedidos } from "./Pedidos";
+import { PedidoDetalhe, Pedidos } from "./Pedidos";
 
 const cep = vi.hoisted(() => vi.fn());
 vi.mock("cep-promise", () => ({ default: cep }));
@@ -93,6 +93,41 @@ describe("comprar de novo", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Comprar de novo" }));
     expect(await screen.findByText("Os itens deste pedido estão esgotados no momento.")).toBeTruthy();
     expect(guardado()).toEqual([]);
+  });
+});
+
+describe("pedido que não carrega (#75)", () => {
+  const pedido = { id: 1, status: "pago", createdAt: "2026-12-01 10:00:00", subtotalCents: 29900, shippingCents: 0, totalCents: 29900, customerName: "Ana Lima", cep: "01311000", street: "Rua A", number: "1", district: "Centro", city: "São Paulo", state: "SP", cardLast4: "0000", items: [] };
+  const abrir = () => render(
+    <MemoryRouter initialEntries={["/pedidos/1"]}>
+      <ToastProvider><AuthProvider><CartProvider>
+        <Routes><Route path="/pedidos/:id" element={<PedidoDetalhe />} /></Routes>
+      </CartProvider></AuthProvider></ToastProvider>
+    </MemoryRouter>
+  );
+
+  it("só o 404 diz que o pedido não foi encontrado", async () => {
+    rotas["/api/orders/1"] = () => json({ error: "Pedido não encontrado." }, 404);
+    abrir();
+    expect(await screen.findByRole("heading", { name: "Pedido não encontrado" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Meus pedidos" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+  });
+
+  it.each([
+    ["sem conexão", undefined, /Sem conexão com o servidor/],
+    ["com erro 500", () => json({ error: "Erro interno." }, 500), /Erro interno/],
+  ])("%s, diz que não carregou e recupera em Tentar de novo", async (_caso, resposta, texto) => {
+    if (resposta) rotas["/api/orders/1"] = resposta;
+    abrir();
+    expect(await screen.findByRole("heading", { name: "Não foi possível carregar o pedido" })).toBeTruthy();
+    expect(screen.getByText(texto)).toBeTruthy();
+    expect(screen.queryByText(/não encontrado/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Meus pedidos" })).toBeTruthy();
+    rotas["/api/orders/1"] = () => json({ order: pedido });
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByRole("heading", { name: "Pedido #1" })).toBeTruthy();
+    expect(screen.queryByText("Não foi possível carregar o pedido")).toBeNull();
   });
 });
 
