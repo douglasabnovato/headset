@@ -22,6 +22,8 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
   const [geral, setGeral] = useState("");
   /* A API recusou o e-mail com a senha (401) */
   const [recusado, setRecusado] = useState(false);
+  /* A API respondeu que o e-mail já tem conta (409): o aviso leva a Entrar (#81) */
+  const [jaTemConta, setJaTemConta] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const cadastro = modo === "cadastro";
@@ -30,6 +32,7 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
     document.title = `${cadastro ? "Criar conta" : "Entrar"} · Headset Store`;
     setErros({});
     setGeral("");
+    setJaTemConta(false);
   }, [cadastro]);
 
   useEffect(() => {
@@ -63,6 +66,7 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
     setErros(x);
     setGeral("");
     setRecusado(false);
+    setJaTemConta(false);
     if (Object.keys(x).length) return;
     setEnviando(true);
     try {
@@ -73,6 +77,7 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
         setErros(err.campos());
         setGeral(err.message);
         setRecusado(err.status === 401);
+        setJaTemConta(cadastro && err.status === 409);
       } else setGeral("Não foi possível entrar agora.");
     } finally {
       setEnviando(false);
@@ -91,7 +96,9 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
           </div>
         )}
         {voltar === "/checkout" && !vencida && <div className="alert alert-info py-2">Entre para finalizar sua compra. Seu carrinho está salvo.</div>}
-        {geral && <div id="auth-aviso" className="alert alert-danger py-2" role="alert">{geral}</div>}
+        {geral && <div id="auth-aviso" className="alert alert-danger py-2" role="alert">
+          {geral}{jaTemConta && <> <Link to={`/entrar${sufixo}`} className="alert-link auth__entrar">Entrar na sua conta</Link></>}
+        </div>}
         <form ref={form} onSubmit={enviar} noValidate className="d-grid gap-3">
           {cadastro && <Campo nome="name" rotulo="Nome completo" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} erro={erros.name} />}
           <Campo nome="email" rotulo="E-mail" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} erro={erros.email} />
