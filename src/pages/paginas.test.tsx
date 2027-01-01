@@ -3,16 +3,18 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Protegida } from "../components/ui";
 import { AuthProvider } from "../context/AuthContext";
 import { CartProvider } from "../context/CartContext";
 import { ToastProvider } from "../context/ToastContext";
+import AdminProdutos from "./admin/Produtos";
 import Carrinho from "./Carrinho";
 import Checkout from "./Checkout";
 import Desejos from "./Desejos";
 import Entrar from "./Entrar";
+import Home from "./Home";
 import { PedidoDetalhe, Pedidos } from "./Pedidos";
 
 const cep = vi.hoisted(() => vi.fn());
@@ -28,7 +30,7 @@ let rotas: Record<string, () => Response>;
 /* Monta a página com os provedores, numa rota */
 function montar(caminho: string, pagina: ReactNode, outras: ReactNode = null) {
   return render(
-    <MemoryRouter initialEntries={[caminho]}>
+    <MemoryRouter initialEntries={[caminho.replace(":id", "1")]}>
       <ToastProvider><AuthProvider><CartProvider>
         <Routes><Route path={caminho} element={pagina} />{outras}</Routes>
       </CartProvider></AuthProvider></ToastProvider>
@@ -61,6 +63,51 @@ describe("carrinho", () => {
     fireEvent.click(tentar);
     await waitFor(() => expect(finalizar.disabled).toBe(false));
     expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+  });
+});
+
+/* As outras telas com o mesmo botão (#84). A lista e o pedido têm o teste deles, mais abaixo (#78) */
+describe("Tentar de novo", () => {
+  /* O jsdom não tem o close do <dialog>, que a tela do admin chama ao abrir */
+  beforeEach(() => { HTMLDialogElement.prototype.close ??= () => {}; });
+  const pagina = { items: [{ ...kitty, type: "gamer", active: true }], total: 1, page: 1, perPage: 12, pages: 1 };
+  it.each([
+    ["no catálogo", "/", "/api/products", () => <Home />, () => json(pagina), "Headphones"],
+    ["no admin", "/admin/produtos", "/api/products?all=1&sort=novidades&page=1", () => <AdminProdutos />, () => json(pagina), "Produtos"],
+    ["no carrinho", "/carrinho", "/api/cart/quote", () => <Carrinho />, () => json(cotacao()), "Carrinho"],
+    ["na compra", "/checkout", "/api/cart/quote", () => <Checkout />, () => json(cotacao()), "Finalizar compra"],
+  ])("%s, o botão espera na tela com o foco, que vai ao título no sucesso (#84)", async (_caso, caminho, rota, tela, resposta, titulo) => {
+    localStorage.setItem("headset:carrinho", JSON.stringify([{ produto: kitty, quantidade: 1 }]));
+    montar(caminho, tela());
+    const botao = await screen.findByRole("button", { name: "Tentar de novo" });
+    const buscas = () => vi.mocked(fetch).mock.calls.filter(([url]) => url === rota).length;
+    botao.focus();
+    const antes = buscas();
+    fireEvent.click(botao);
+    expect(screen.getByRole("button", { name: "Carregando…" })).toBe(botao);
+    expect([document.activeElement, botao.getAttribute("aria-disabled")]).toEqual([botao, "true"]);
+    fireEvent.click(botao);
+    /* Falhou de novo: o mesmo botão, com o foco, e um pedido só */
+    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBe(botao);
+    expect([document.activeElement, buscas()]).toEqual([botao, antes + 1]);
+
+    rotas[rota] = resposta;
+    fireEvent.click(botao);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: titulo })));
+    expect(screen.queryByRole("button", { name: /Tentar de novo|Carregando/ })).toBeNull();
+  });
+
+  it("trocar de pedido durante a tentativa não mostra a falha do primeiro no segundo (#84)", async () => {
+    montar("/pedidos/:id", <><Link to="/pedidos/2">outro</Link><PedidoDetalhe /></>);
+    await screen.findByRole("heading", { name: "Não foi possível carregar o pedido" });
+    const nunca = () => new Promise(() => {}) as unknown as Response;
+    rotas["/api/orders/1"] = nunca;
+    rotas["/api/orders/2"] = nunca;
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(screen.getByRole("button", { name: "Carregando…" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "outro" }));
+    await waitFor(() => expect(screen.getByText("Carregando pedido…")).toBeTruthy());
+    expect(screen.queryByText("Não foi possível carregar o pedido")).toBeNull();
   });
 });
 

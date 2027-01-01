@@ -14,8 +14,9 @@ import { contarEvento } from "../lib/medicao";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { useCotacao } from "../hooks/useCotacao";
+import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import CartList, { Resumo } from "../components/CartList";
-import { Campo, Vazio } from "../components/ui";
+import { Campo, TentarDeNovo, Vazio } from "../components/ui";
 import { bandeira, mascaras, soDigitos, validarCheckout, type DadosCheckout } from "../lib/validators";
 import { moeda } from "../lib/format";
 
@@ -34,6 +35,7 @@ export default function Checkout() {
   const { user } = useAuth();
   const { itens, esvaziar } = useCart();
   const { cotacao, carregando: cotando, erro: erroCotacao, recotar } = useCotacao();
+  const { falha: falhaCotacao, titulo, ...tentativa } = useNovaTentativa({ erro: erroCotacao, carregando: cotando, recarregar: recotar }, "/cart/quote");
   const avisar = useToast();
   const [dados, setDados] = useState<DadosCheckout>(() => (rascunho && rascunho.dono === user?.email ? rascunho.dados : { nome: user?.name ?? "", email: user?.email ?? "", telefone: "", cep: "", rua: "", numero: "", bairro: "", cidade: "", uf: "", cartao: "", titular: "", validade: "", cvv: "" }));
   const [erros, setErros] = useState<Erros>({});
@@ -169,9 +171,9 @@ export default function Checkout() {
   return (
     <div className="row g-4">
       <div className="col-lg-7">
-        <h1 className="h3 mb-3">Finalizar compra</h1>
+        <h1 className="h3 mb-3" ref={titulo} tabIndex={-1}>Finalizar compra</h1>
         <div className="alert alert-info py-2">Loja de demonstração: não use dados pessoais reais. O pagamento é simulado e nada será entregue.</div>
-        {erroCotacao && <div className="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between" role="alert"><span>{erroCotacao}</span><button type="button" className="btn btn-outline-secondary" disabled={cotando} onClick={recotar}>Tentar de novo</button></div>}
+        {falhaCotacao && <div className="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between" role="alert"><span>{falhaCotacao}</span><TentarDeNovo {...tentativa} cor="btn-outline-secondary" /></div>}
         {erroGeral && <div className="alert alert-danger" role="alert">{erroGeral}</div>}
         <form ref={form} onSubmit={finalizar} noValidate aria-describedby="obrigatorios">
           <p id="obrigatorios" className="small text-body-secondary">Todos os campos são obrigatórios.</p>

@@ -2,21 +2,24 @@
  * Home · Vitrine: destaque + catálogo com busca, filtros, ordenação e
  * paginação guardados na URL (links compartilháveis).
  */
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CONEXOES, TIPOS, type Pagina, type Produto } from "../api/client";
 import { useApi } from "../hooks/useApi";
+import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import ProductCard from "../components/ProductCard";
 import Headset, { DESTAQUE_SLUG } from "../components/Headset";
-import { Carregando, Vazio } from "../components/ui";
+import { Carregando, TentarDeNovo, Vazio } from "../components/ui";
 
 /* Página inicial. */
 export default function Home() {
   const [params, setParams] = useSearchParams();
   const query = params.toString();
-  const { dados, erro, carregando, recarregar } = useApi<Pagina<Produto>>(`/products${query ? `?${query}` : ""}`);
+  const caminho = `/products${query ? `?${query}` : ""}`;
+  const busca = useApi<Pagina<Produto>>(caminho);
+  const { dados, carregando } = busca;
+  const { falha, titulo, ...tentativa } = useNovaTentativa(busca, caminho);
   const destaque = useApi<{ product: Produto }>(`/products/${DESTAQUE_SLUG}`);
-  const tituloRef = useRef<HTMLHeadingElement>(null);
   const filtrando = ["q", "type", "connection", "sort", "page"].some((k) => params.has(k));
 
   useEffect(() => {
@@ -30,7 +33,7 @@ export default function Home() {
     else p.delete(chave);
     if (chave !== "page") p.delete("page");
     setParams(p);
-    if (chave === "page") tituloRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (chave === "page") titulo.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
@@ -38,7 +41,7 @@ export default function Home() {
       {!filtrando && !destaque.erro && <Headset produto={destaque.dados?.product ?? null} />}
       <section aria-labelledby="catalogo-titulo" className="mt-4">
         <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
-          <h2 id="catalogo-titulo" ref={tituloRef} className="h3 mb-0" tabIndex={-1}>
+          <h2 id="catalogo-titulo" ref={titulo} className="h3 mb-0" tabIndex={-1}>
             {params.get("q") ? <>Resultados para “{params.get("q")}”</> : "Headphones"}
           </h2>
           <form className="filtros d-flex flex-wrap gap-2" aria-label="Filtros do catálogo" onSubmit={(e) => e.preventDefault()}>
@@ -69,11 +72,11 @@ export default function Home() {
           </form>
         </div>
 
-        <p className="visually-hidden" role="status">{dados && !erro ? `${dados.total} ${dados.total === 1 ? "produto encontrado" : "produtos encontrados"}` : ""}</p>
-        {carregando && !dados && <Carregando texto="Carregando headphones…" />}
-        {erro && <Vazio titulo="Não foi possível carregar o catálogo" texto={erro.message} acao={<button className="btn btn-primary" onClick={recarregar}>Tentar de novo</button>} />}
-        {dados && !erro && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto="Tente outra palavra ou remova algum filtro." acao={<button className="btn btn-primary" onClick={() => setParams({})}>Limpar filtros</button>} />}
-        {dados && !erro && dados.items.length > 0 && (
+        <p className="visually-hidden" role="status">{dados && !falha ? `${dados.total} ${dados.total === 1 ? "produto encontrado" : "produtos encontrados"}` : ""}</p>
+        {carregando && !dados && !falha && <Carregando texto="Carregando headphones…" />}
+        {falha && <Vazio titulo="Não foi possível carregar o catálogo" texto={falha.message} acao={<TentarDeNovo {...tentativa} />} />}
+        {dados && !falha && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto="Tente outra palavra ou remova algum filtro." acao={<button className="btn btn-primary" onClick={() => setParams({})}>Limpar filtros</button>} />}
+        {dados && !falha && dados.items.length > 0 && (
           <>
             <p className="text-body-secondary small">{dados.total} {dados.total === 1 ? "produto" : "produtos"}</p>
             <ul className={`row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 list-unstyled ${carregando ? "opacity-50" : ""}`} aria-busy={carregando}>

@@ -6,16 +6,20 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError, TIPOS, type Pagina, type Produto } from "../../api/client";
 import { useApi } from "../../hooks/useApi";
+import { useNovaTentativa } from "../../hooks/useNovaTentativa";
 import { useToast } from "../../context/ToastContext";
 import { moeda } from "../../lib/format";
-import { Carregando, Vazio } from "../../components/ui";
+import { Carregando, TentarDeNovo, Vazio } from "../../components/ui";
 
 /* Painel de produtos do admin. */
 export default function AdminProdutos() {
   const [pagina, setPagina] = useState(1);
   const [q, setQ] = useState("");
   const [busca, setBusca] = useState("");
-  const { dados, erro, carregando, recarregar } = useApi<Pagina<Produto>>(`/products?all=1&sort=novidades&page=${pagina}${busca ? `&q=${encodeURIComponent(busca)}` : ""}`);
+  const caminho = `/products?all=1&sort=novidades&page=${pagina}${busca ? `&q=${encodeURIComponent(busca)}` : ""}`;
+  const lista = useApi<Pagina<Produto>>(caminho);
+  const { dados, carregando, recarregar } = lista;
+  const { falha, titulo, ...tentativa } = useNovaTentativa(lista, caminho);
   const [excluir, setExcluir] = useState<Produto | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -49,7 +53,7 @@ export default function AdminProdutos() {
   return (
     <section aria-labelledby="adm-titulo">
       <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-        <h1 id="adm-titulo" className="h3 mb-0">Produtos</h1>
+        <h1 id="adm-titulo" className="h3 mb-0" ref={titulo} tabIndex={-1}>Produtos</h1>
         <div className="d-flex gap-2">
           <Link to="/admin/relatorios" className="btn btn-outline-primary">Relatórios</Link>
           <Link to="/admin/produtos/novo" className="btn btn-primary">+ Novo produto</Link>
@@ -60,8 +64,8 @@ export default function AdminProdutos() {
         <input id="adm-busca" type="search" className="form-control" placeholder="Buscar por nome, cor ou descrição" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn btn-outline-secondary" type="submit">Buscar</button>
       </form>
-      {carregando && !dados && <Carregando />}
-      {erro && <Vazio titulo="Erro ao carregar" texto={erro.message} acao={<button className="btn btn-primary" onClick={recarregar}>Tentar de novo</button>} />}
+      {carregando && !dados && !falha && <Carregando />}
+      {falha && <Vazio titulo="Erro ao carregar" texto={falha.message} acao={<TentarDeNovo {...tentativa} />} />}
       {dados && !dados.items.length && <Vazio titulo="Nenhum produto encontrado" acao={<button className="btn btn-primary" onClick={() => { setQ(""); setBusca(""); }}>Limpar busca</button>} />}
       {dados && dados.items.length > 0 && (
         <div className="table-responsive card">
