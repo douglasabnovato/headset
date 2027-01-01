@@ -167,6 +167,16 @@ body {
 /* No computador, com a letra a 200%, o cabeçalho não cabe numa linha (#90): os links descem e quebram entre si.
    O limite em rem acompanha a letra: a 1200 px com a letra normal são 75rem (74 com a barra de rolagem), e nada muda */
 .topo { container: topo / inline-size; }
+/* O cabeçalho preso escondia o campo em uso de quem volta com Shift + Tab (#93): o que está no conteúdo guarda 90 px em cima
+   quando a página rola até lá. No html, com scroll-padding, focar um link do próprio cabeçalho levava a página ao começo */
+#conteudo, #conteudo :is(a, button, input, select, textarea, [tabindex]) { scroll-margin-top: 5.625rem; }
+/* Com a letra maior, ele passa de uma linha ou de um quinto da altura da tela, e deixa de ficar preso: cada conta dá negativo nesse caso, e o topo
+   vai para longe. Numa linha ele mede até 3.9rem; o logotipo e o botão do menu cabem em 19rem, e o menu aberto do computador, em 74rem */
+.topo.sticky-top {
+  --uma-linha: 19rem;
+  @media (min-width: 1200px) { --uma-linha: 74rem; }
+  top: ~"min(0px, (20vh - 3.9rem) * 1000, (100vw - var(--uma-linha)) * 1000)";
+}
 @media (min-width: 1200px) {
   @container topo (max-width: 73rem) {
     .topo .container { flex-wrap: wrap; }
@@ -284,7 +294,6 @@ body {
 }
 
 /* O cabeçalho fixo não cobre o título ao trocar de página do catálogo */
-#catalogo-titulo { scroll-margin-top: 90px; }
 
 // Produto
 .produto__imagem {

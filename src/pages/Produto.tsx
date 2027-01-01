@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CONEXOES, TIPOS, type Produto as P } from "../api/client";
 import { useApi } from "../hooks/useApi";
-import { moeda } from "../lib/format";
+import { moedaQueQuebra } from "../lib/format";
 import { retrato, useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { Carregando, Quantidade, Vazio } from "../components/ui";
@@ -47,8 +47,8 @@ export default function Produto() {
         <p className="produto-card__meta">{TIPOS[p.type]} · {CONEXOES[p.connection]}</p>
         <h1 className="h2">{p.name}</h1>
         <p className="text-body-secondary">Cor: {p.color}</p>
-        {p.compareAtCents && <p className="preco-de mb-0"><span className="visually-hidden">De </span>{moeda(p.compareAtCents)}</p>}
-        <p className="display-6 fw-bold mb-1"><span className="visually-hidden">Por </span>{moeda(p.priceCents)}</p>
+        {p.compareAtCents && <p className="preco-de mb-0"><span className="visually-hidden">De </span>{moedaQueQuebra(p.compareAtCents)}</p>}
+        <p className="display-6 fw-bold mb-1"><span className="visually-hidden">Por </span>{moedaQueQuebra(p.priceCents)}</p>
         <p className="small text-body-secondary">No cartão, com pagamento simulado {p.priceCents >= 29900 && <span className="badge badge-frete ms-1">Frete grátis</span>}</p>
         <p>{p.description}</p>
         <p className="estoque">

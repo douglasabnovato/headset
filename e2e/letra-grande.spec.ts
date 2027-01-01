@@ -18,6 +18,7 @@ const TELAS = [
   ["/?sort=menor-preco", ".produto-card"],
   ["/admin/produtos", ".tabela-admin"],
   ["/admin/relatorios", ".cliente__nome"],
+  ["/produto/headset-kitty-quartz-rosa-quartzo", ".display-6"],
 ] as const;
 
 /* Espera a tela inteira, os cartões e a fonte da loja: medir antes deles deixava passar um preço partido. Sem rede, vale a do sistema */
@@ -66,14 +67,14 @@ for (const largura of [320, 375, 768, 1280]) {
   }
 }
 
-/* A regra de partir a palavra é só a última saída: com a letra da loja, o preço e o botão ficam inteiros */
-for (const largura of [320, 375, 768, 1280]) test(`a 200% em ${largura} px, os preços e o botão do destaque não partem no meio (#90)`, async ({ page }) => {
+/* A regra de partir a palavra é só a última saída: o preço e o botão ficam inteiros, também com letra larga (#93), que é a de quem está sem a fonte da loja */
+for (const [nome, estilo] of LETRAS) for (const largura of [320, 375, 768, 1280]) test(`a 200% em ${largura} px, com ${nome}, os preços e o botão do destaque não partem no meio (#90)`, async ({ page }) => {
   await page.setViewportSize({ width: largura, height: 812 });
-  for (const tela of TELAS.slice(0, 2)) {
+  for (const tela of [TELAS[0], TELAS[1], TELAS[4]]) {
     const [rota] = tela;
-    await abrir(page, tela);
+    await abrir(page, tela, estilo);
     const partidas = await page.evaluate(() =>
-      [...document.querySelectorAll(".preco-por, .preco-de, .produto-card__preco, .produto-card s, .btn-game, .destaque__titulo")].flatMap((alvo) => {
+      [...document.querySelectorAll(".preco-por, .preco-de, .produto-card__preco, .produto-card s, .btn-game, .destaque__titulo, .display-6")].flatMap((alvo) => {
         const textos = document.createTreeWalker(alvo, NodeFilter.SHOW_TEXT);
         const achadas: string[] = [];
         while (textos.nextNode()) {
@@ -126,5 +127,115 @@ test("a 200% em 1280 px, a busca fica ao lado do logotipo, e os links, embaixo (
   const [logo2, busca2, link2] = await caixas();
   expect(Math.abs(meio(logo2) - meio(busca2))).toBeLessThan(20);
   expect(link2.y).toBeGreaterThan(logo2.y + logo2.height - 1);
+});
+
+/* O cabeçalho preso não pode esconder o campo em uso (#93). Sem animação: com ela, a página ainda está rolando quando o teste mede */
+test.describe("cabeçalho preso", () => {
+  test.use({ reducedMotion: "reduce" });
+  const topo = (page: Page) => page.locator("#root > header.topo");
+  const letra = (page: Page, tamanho: number) => page.addStyleTag({ content: `html { font-size: ${tamanho}% }` });
+
+  for (const tamanho of [100, 200]) for (const [largura, altura] of [[320, 640], [375, 812], [768, 1024], [1280, 720]]) {
+    test(`a ${tamanho}% em ${largura} px, Shift + Tab nunca para embaixo do cabeçalho (#93)`, async ({ page }) => {
+      await comoAdmin(page);
+      await page.setViewportSize({ width: largura, height: altura });
+      for (const [rota, pronto] of [TELAS[0], TELAS[2]]) {
+        await page.goto(rota);
+        await expect(page.locator(`#conteudo ${pronto}`).first()).toBeVisible();
+        if (rota === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
+        await letra(page, tamanho);
+        await page.evaluate(() => document.fonts.ready);
+        await page.locator(".rodape a").last().focus();
+        const cobertos: string[] = [];
+        let vistos = 0;
+        for (let i = 0; i < 90; i += 1) {
+          await page.keyboard.press("Shift+Tab");
+          const foco = await page.evaluate(() => {
+            const campo = document.activeElement!;
+            if (!campo.closest("#conteudo")) return null;
+            const cabecalho = document.querySelector("#root > header.topo")!.getBoundingClientRect();
+            const caixa = campo.getBoundingClientRect();
+            return { nome: campo.getAttribute("aria-label") || campo.textContent || campo.id, coberto: caixa.top < cabecalho.bottom - 1 && caixa.bottom > cabecalho.top + 1 };
+          });
+          if (foco) vistos += 1;
+          else if (vistos) break;
+          if (foco?.coberto) cobertos.push(foco.nome);
+        }
+        expect(vistos, `${rota}: o teste passou pela página`).toBeGreaterThan(20);
+        expect(cobertos, rota).toEqual([]);
+      }
+    });
+  }
+
+  test("fica preso com a letra normal e solta quando passa de uma linha ou de um quinto da tela (#93)", async ({ page }) => {
+    for (const [largura, altura, tamanho, preso] of [[320, 640, 100, true], [375, 812, 100, true], [812, 375, 100, true], [1200, 812, 100, true], [1280, 720, 100, true], [768, 1024, 200, true], [320, 812, 200, false], [812, 375, 200, false], [1280, 812, 200, false]] as const) {
+      await page.setViewportSize({ width: largura, height: altura });
+      await page.goto("/");
+      await expect(page.locator(".produto-card").first()).toBeVisible();
+      await letra(page, tamanho);
+      await page.evaluate(() => window.scrollTo(0, 900));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(800);
+      const caixa = (await topo(page).boundingBox())!;
+      const onde = `${largura} × ${altura} px a ${tamanho}%`;
+      if (preso) {
+        expect(caixa.y, onde).toBe(0);
+        expect(caixa.height, `${onde}: até um quinto da tela`).toBeLessThanOrEqual(altura / 5);
+      } else expect(caixa.y + caixa.height, onde).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("com a letra normal, usar o cabeçalho não rola a página (#93)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/");
+    await expect(page.locator(".produto-card").first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await topo(page).getByRole("link", { name: "Desejos" }).focus();
+    for (let i = 0; i < 3; i += 1) await page.keyboard.press("Shift+Tab");
+    await topo(page).getByRole("searchbox").fill("buds");
+    expect(await page.evaluate(() => window.scrollY)).toBe(900);
+  });
+
+  test("Pular para o conteúdo não deixa o começo embaixo do cabeçalho (#93)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/");
+    await expect(page.locator(".produto-card").first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await page.getByRole("link", { name: "Pular para o conteúdo" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#conteudo")).toBeFocused();
+    const [cabecalho, conteudo] = [(await topo(page).boundingBox())!, (await page.locator("#conteudo").boundingBox())!];
+    expect(conteudo.y).toBeGreaterThanOrEqual(cabecalho.y + cabecalho.height - 1);
+  });
+
+  test("a 200% em 320 px, o menu abre e cada link leva à página dele (#93)", async ({ page }) => {
+    await comoAdmin(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const [nome, caminho] of [["Desejos", "/desejos"], ["Meus pedidos", "/pedidos"], ["Admin", "/admin/produtos"], [/^Carrinho com/, "/carrinho"]] as const) {
+      await page.goto("/");
+      await expect(page.locator(".produto-card").first()).toBeVisible();
+      await letra(page, 200);
+      await topo(page).getByRole("button", { name: "Abrir menu" }).click();
+      await topo(page).getByRole("link", { name: nome, exact: true }).click();
+      await page.waitForURL((url) => url.pathname === caminho);
+    }
+    await topo(page).getByRole("button", { name: "Abrir menu" }).click();
+    await topo(page).getByRole("button", { name: /Tema escuro/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-bs-theme", "dark");
+    await topo(page).getByRole("button", { name: "Abrir menu" }).click();
+    await topo(page).getByRole("button", { name: /^Sair/ }).click();
+    await expect(topo(page).getByRole("link", { name: "Entrar", includeHidden: true })).toBeAttached();
+  });
+});
+
+test("a caixa da tabela de vendas só recebe foco quando há o que rolar (#93)", async ({ page }) => {
+  await comoAdmin(page);
+  await page.setViewportSize({ width: 1280, height: 812 });
+  await page.goto("/admin/relatorios");
+  const caixa = page.getByRole("region", { name: "Tabela de vendas por estado" });
+  await expect(caixa.getByRole("table")).toBeVisible();
+  await expect(caixa).not.toHaveAttribute("tabindex");
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  await expect(caixa).toHaveAttribute("tabindex", "0");
 });
 /* fim de letra-grande.spec.ts */

@@ -8,6 +8,11 @@ export function moeda(cents: number) {
   return brl.format(cents / 100);
 }
 
+/* Como moeda(), mas a linha pode quebrar depois do "R$". Para os preços grandes: com a letra a 200%, o número fica inteiro (#93) */
+export function moedaQueQuebra(cents: number) {
+  return moeda(cents).replace(/\s/, " ");
+}
+
 /* Data ISO/SQLite → "12 de setembro de 2026". */
 export function data(iso: string) {
   return new Date(iso.replace(" ", "T") + (iso.includes("Z") ? "" : "Z")).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });

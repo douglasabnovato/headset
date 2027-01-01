@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "../../hooks/useApi";
+import { useRolaParaOLado } from "../../hooks/useRolaParaOLado";
 import { moeda } from "../../lib/format";
 import { Carregando, Vazio } from "../../components/ui";
 
@@ -20,6 +21,7 @@ function Barra({ valor, max }: { valor: number; max: number }) {
 export default function Relatorios() {
   const estados = useApi<{ rows: Estado[] }>("/reports/sales-by-state");
   const clientes = useApi<{ rows: Cliente[] }>("/reports/top-customers");
+  const [caixaDaTabela, tabelaRola] = useRolaParaOLado();
   useEffect(() => {
     document.title = "Admin · Relatórios · Headset Store";
   }, []);
@@ -36,9 +38,9 @@ export default function Relatorios() {
           {estados.carregando && <Carregando />}
           {estados.erro && <Vazio titulo="Erro" texto={estados.erro.message} />}
           {estados.dados && (
-            /* Com a letra a 200% no celular, a tabela rola dentro da caixa; o foco deixa rolar com as setas. O position-relative prende
+            /* Com a letra a 200% no celular, a tabela rola dentro da caixa; o foco deixa rolar com as setas, e só existe quando há o que rolar (#93). O position-relative prende
                na caixa o "Proporção" escondido, que alargava a página (#90) */
-            <div className="table-responsive position-relative" role="region" aria-label="Tabela de vendas por estado" tabIndex={0}>
+            <div ref={caixaDaTabela} className="table-responsive position-relative" role="region" aria-label="Tabela de vendas por estado" tabIndex={tabelaRola ? 0 : undefined}>
               <table className="table table-sm align-middle mb-0">
                 <thead><tr><th scope="col">UF</th><th scope="col">Pedidos</th><th scope="col" className="text-end">Total</th><th scope="col" className="w-50"><span className="visually-hidden">Proporção</span></th></tr></thead>
                 <tbody>{estados.dados.rows.map((r) => <tr key={r.state}><th scope="row">{r.state}</th><td>{r.orders}</td><td className="text-end text-nowrap">{moeda(r.totalCents)}</td><td><Barra valor={r.totalCents} max={maxE} /></td></tr>)}</tbody>
