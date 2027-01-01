@@ -3,7 +3,7 @@
  * de quem visita, então cada tela roda com quatro tipos de letra.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { comoAdmin } from "./sessao";
+import { comoAdmin, comoCliente } from "./sessao";
 
 const LETRAS = [
   ["a letra da loja", ""],
@@ -269,5 +269,67 @@ for (const [nome, estilo] of LETRAS) test(`a 200% no celular, com ${nome}, as bu
       if (botao.y > caixa.y + caixa.height - 1) expect(Math.abs(botao.x - caixa.x), `${rotulo}, a ${largura} px: o botão começa na mesma linha do campo`).toBeLessThan(1);
     }
   }
+});
+
+/* O −, o número e o + são uma peça só: nunca se separam, e o número cabe no campo (#97). A quinta letra é mais larga que a de qualquer sistema */
+const MAIS_LARGA = ["letra de máquina bem larga", "* { font-family: monospace !important; letter-spacing: 6px }"] as const;
+for (const tamanho of [100, 200]) for (const [nome, estilo] of [...LETRAS, MAIS_LARGA]) test(`a ${tamanho}%, com ${nome}, o −, o número e o + ficam juntos no produto, no carrinho e no checkout (#97)`, async ({ page }) => {
+  test.setTimeout(120_000);
+  await comoCliente(page);
+  await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
+  const mais = page.getByRole("button", { name: /^Aumentar quantidade de/ });
+  for (let i = 1; i < 12; i += 1) await mais.click();
+  await page.getByRole("button", { name: "Adicionar ao carrinho" }).click();
+  for (const rota of ["/produto/headset-kitty-quartz-rosa-quartzo", "/carrinho", "/checkout"]) {
+    await page.goto(rota);
+    await expect(mais).toBeVisible();
+    if (rota.startsWith("/produto")) for (let i = 1; i < 12; i += 1) await mais.click();
+    await page.addStyleTag({ content: `html { font-size: ${tamanho}% } ${estilo}` });
+    await page.evaluate(() => document.fonts.ready);
+    for (const largura of [320, 375, 576, 768, 992, 1200, 1440]) {
+      await page.setViewportSize({ width: largura, height: 812 });
+      const peca = await page.getByRole("group", { name: /^Quantidade de/ }).evaluate((grupo) => {
+        const campo = grupo.querySelector("input")!;
+        const s = getComputedStyle(campo);
+        const regua = document.createElement("span");
+        regua.textContent = campo.value;
+        regua.style.cssText = `position:absolute;font-size:${s.fontSize};letter-spacing:${s.letterSpacing}`;
+        grupo.parentElement!.append(regua);
+        const texto = regua.getBoundingClientRect().width;
+        regua.remove();
+        const [menos, numero, soma] = [...grupo.querySelectorAll("button, input")].map((e) => e.getBoundingClientRect());
+        return {
+          valor: campo.value,
+          linhas: new Set([menos, numero, soma].map((r) => Math.round(r.top))).size,
+          alvos: [menos.width, menos.height, soma.width, soma.height].every((lado) => lado >= 44),
+          sobra: Math.round(campo.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - texto) >= 0,
+          naTela: soma.right <= document.documentElement.clientWidth && soma.right <= grupo.parentElement!.getBoundingClientRect().right + 1,
+        };
+      });
+      expect(peca, `${rota} a ${largura} px`).toEqual({ valor: "12", linhas: 1, alvos: true, sobra: true, naTela: true });
+    }
+  }
+});
+
+test("na sacola do checkout a 992 px, o preço fica ao lado do nome com a letra normal; a 200%, desce e continua à direita; a 300%, o + continua ao lado do número (#97)", async ({ page }) => {
+  await comoCliente(page);
+  await page.setViewportSize({ width: 992, height: 812 });
+  await page.goto("/produto/headset-kitty-quartz-rosa-quartzo");
+  await page.getByRole("button", { name: "Adicionar ao carrinho" }).click();
+  await page.goto("/checkout");
+  const item = page.locator(".lista-carrinho__item");
+  const topo = async (alvo: string) => Math.round((await item.locator(alvo).boundingBox())!.y);
+  await expect(item).toBeVisible();
+  expect(Math.abs((await topo(".lista-carrinho__preco")) - (await topo(".lista-carrinho__info")))).toBeLessThan(5);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  const direita = await item.evaluate((linha) => {
+    const [preco, info] = [".lista-carrinho__preco", ".lista-carrinho__info"].map((alvo) => linha.querySelector(alvo)!.getBoundingClientRect());
+    return { desceu: preco.top >= info.bottom, sobraADireita: Math.round(linha.getBoundingClientRect().right - parseFloat(getComputedStyle(linha).paddingRight) - preco.right) };
+  });
+  expect(direita).toEqual({ desceu: true, sobraADireita: 0 });
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.addStyleTag({ content: "html { font-size: 300% }" });
+  const linhas = await item.locator(".quantidade").locator("button, input").evaluateAll((pecas) => pecas.map((p) => Math.round(p.getBoundingClientRect().top)));
+  expect(new Set(linhas).size).toBe(1);
 });
 /* fim de letra-grande.spec.ts */
