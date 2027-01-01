@@ -247,6 +247,12 @@ describe("entrar e criar conta: foco no primeiro campo com erro (#77)", () => {
     enviar("Criar conta");
     await screen.findByText("E-mail já cadastrado.");
     focoCom("email", "E-mail já cadastrado.");
+    /* O aviso leva a Entrar, e some quando o erro é outro (#81) */
+    expect(screen.getByRole("link", { name: "Entrar na sua conta" }).getAttribute("href")).toMatch(/^\/entrar/);
+    rotas["/api/auth/register"] = () => json({ error: "Erro interno." }, 500);
+    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+    await screen.findByText("Erro interno.");
+    expect(screen.queryByRole("link", { name: "Entrar na sua conta" })).toBeNull();
   });
 });
 /* fim de paginas.test.tsx */

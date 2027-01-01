@@ -446,6 +446,38 @@ for (const [caminho, botao, campo, mensagem] of [["/entrar", "Entrar", "E-mail",
   });
 }
 
+/* O e-mail é o da conta de demonstração, e a resposta é a da API: criar conta não gasta o limite de login */
+test("com o e-mail já cadastrado, o aviso leva a Entrar e mantém a volta, só com o teclado, a 320 px (#81)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/cadastro?voltar=%2Fcheckout");
+  await digitarNoCampo(page, "name", "Cliente de Teste");
+  await digitarNoCampo(page, "email", "cliente@headset.dev");
+  await digitarNoCampo(page, "password", "senhaDeTeste1");
+  await page.keyboard.press("Enter");
+  const email = page.getByRole("textbox", { name: "E-mail", exact: true });
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAccessibleDescription("E-mail já cadastrado.");
+  const link = page.getByRole("alert").getByRole("link", { name: "Entrar na sua conta" });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await semRolagemLateral(page);
+  expect(await violacoes(page)).toEqual([]);
+
+  /* O aviso vem antes do formulário: do E-mail, dois Shift+Tab chegam ao link */
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(link).toBeFocused();
+  const [alvo, topo] = [(await link.boundingBox())!, (await page.locator("#root > header.topo").boundingBox())!];
+  expect(alvo.y, "o cabeçalho preso não cobre o link").toBeGreaterThanOrEqual(topo.y + topo.height);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  await expect(page).toHaveURL(/\/entrar\?voltar=%2Fcheckout$/);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText("Entre para finalizar sua compra")).toBeVisible();
+  /* O e-mail digitado vem junto, e o foco vai ao conteúdo da tela nova */
+  await expect(page.locator('[name="email"]')).toHaveValue("cliente@headset.dev");
+  await expect(page.locator("#conteudo")).toBeFocused();
+});
+
 /* O foco vai à Senha, com o texto selecionado, e o aviso a descreve, sem marcá-la como errada (#77). A resposta é simulada, para não
    gastar o limite de login da API (sessao.ts) */
 test("com a senha errada, o foco vai à Senha para digitar de novo, a 320 px (#77)", async ({ page }) => {
