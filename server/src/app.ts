@@ -26,7 +26,7 @@ const MEDICAO = { script: "https://gc.zgo.at", contagem: "https://douglasabnovat
 const SERVICOS_CEP = ["https://viacep.com.br", "https://brasilapi.com.br", "https://cdn.apicep.com", "https://apps.correios.com.br"];
 
 /* Cria a app com banco, cache e fila (injetáveis nos testes). */
-export function criarApp({ db = criarDb(), cache = new Cache(), fila = new Fila(), limitarLogin = true }: { db?: DB; cache?: Cache; fila?: Fila; limitarLogin?: boolean } = {}) {
+export function criarApp({ db = criarDb(), cache = new Cache(), fila = new Fila(), limitarAcesso = true }: { db?: DB; cache?: Cache; fila?: Fila; limitarAcesso?: boolean } = {}) {
   const app = express();
   const front = config.producao ? carregarFront(config.pastaFront) : null;
   fila.registrar("email-confirmacao", ({ orderId, email, total }) => {
@@ -65,7 +65,7 @@ export function criarApp({ db = criarDb(), cache = new Cache(), fila = new Fila(
   });
   /* Depois da saúde: a sessão consulta o banco, e o /health precisa responder 503 quando ele cai */
   app.use("/api", lerSessao(db));
-  app.use("/api/auth", rotasAuth(db, { limitarLogin }));
+  app.use("/api/auth", rotasAuth(db, { limitarAcesso }));
   app.use("/api/products", rotasProdutos(db, cache));
   app.use("/api", rotasPedidos(db, cache, fila));
   app.use("/api/reports", rotasRelatorios(db));

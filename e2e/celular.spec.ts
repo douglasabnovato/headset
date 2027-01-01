@@ -1,7 +1,7 @@
 /* Celular (375 × 812): axe WCAG A/AA sem violações, sem rolagem lateral e o caminho da compra só com o teclado (#46) */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { comoAdmin } from "./sessao";
+import { comoAdmin, comoCliente } from "./sessao";
 
 const PRODUTO = "/produto/headset-kitty-quartz-rosa-quartzo";
 const CELULAR = { width: 375, height: 812 };
@@ -43,15 +43,11 @@ async function adicionarUmItem(page: Page) {
   await expect(page.locator('a.carrinho-link[aria-label="Carrinho com 1 item"]')).toBeAttached();
 }
 
-/* Cria uma conta nova a partir do checkout bloqueado e espera o formulário de entrega */
-async function criarContaAteOCheckout(page: Page, apelido: string) {
+/* Do checkout bloqueado ao formulário de entrega, com a conta de cliente da suíte */
+async function entrarNoCheckout(page: Page) {
   await page.waitForURL(/entrar/);
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await page.locator('[name="name"]').fill("Cliente de Teste");
-  await page.locator('[name="email"]').fill(`celular.${apelido}.${Date.now()}@empresa.test`);
-  await page.locator('[name="password"]').fill("senhaDeTeste1");
-  await page.getByRole("button", { name: "Criar conta" }).click();
-  await page.waitForURL(/checkout/);
+  await comoCliente(page);
+  await page.goto("/checkout");
   await expect(page.locator('[name="cep"]')).toBeVisible();
 }
 
@@ -92,7 +88,7 @@ for (const tema of ["light", "dark"] as const) {
       await semRolagemLateral(page);
 
       await page.getByRole("button", { name: /Finalizar compra/ }).click();
-      await criarContaAteOCheckout(page, tema);
+      await entrarNoCheckout(page);
       expect(await violacoes(page)).toEqual([]);
       await semRolagemLateral(page);
     });
@@ -123,7 +119,7 @@ test.describe("celular estreito, 320 px", () => {
     await semRolagemLateral(page);
 
     await page.getByRole("button", { name: /Finalizar compra/ }).click();
-    await criarContaAteOCheckout(page, "320");
+    await entrarNoCheckout(page);
     await acoesDentroDoBloco(page);
     await semRolagemLateral(page);
   });
@@ -240,7 +236,7 @@ test("checkout: o Remover fica a pelo menos 16 px do + a 992, 1024 e 1199 px", a
   await adicionarUmItem(page);
   await page.goto("/carrinho");
   await page.getByRole("button", { name: /Finalizar compra/ }).click();
-  await criarContaAteOCheckout(page, "remover-lg");
+  await entrarNoCheckout(page);
   for (const largura of [992, 1024, 1199]) {
     await page.setViewportSize({ width: largura, height: 812 });
     await alturasDoRemover(page);
@@ -255,7 +251,7 @@ test("checkout: a sacola não cobre o menu aberto a 992, 1024 e 1199 px", async 
   await adicionarUmItem(page);
   await page.goto("/carrinho");
   await page.getByRole("button", { name: /Finalizar compra/ }).click();
-  await criarContaAteOCheckout(page, "menu-lg");
+  await entrarNoCheckout(page);
   await page.getByRole("button", { name: "Abrir menu" }).click();
   for (const largura of [992, 1024, 1199]) {
     await page.setViewportSize({ width: largura, height: 812 });
@@ -297,7 +293,7 @@ for (const tema of ["light", "dark"] as const) {
         await semRolagemLateral(page);
 
         await page.getByRole("button", { name: /Finalizar compra/ }).click();
-        await criarContaAteOCheckout(page, `remover-${tema}-${largura}`);
+        await entrarNoCheckout(page);
         await alturasDoRemover(page);
         await botoesDaQuantidade(page);
         await totalComRotulo(page);

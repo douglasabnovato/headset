@@ -332,6 +332,16 @@ describe("entrar e criar conta: foco no primeiro campo com erro (#77)", () => {
     expect(screen.queryByRole("link", { name: "Entrar na sua conta" })).toBeNull();
   });
 
+  it("com o cadastro acima do limite, mostra o aviso, guarda o que foi digitado e devolve o foco ao botão (#87)", async () => {
+    rotas["/api/auth/register"] = () => json({ error: "Muitas tentativas. Aguarde alguns minutos." }, 429);
+    montar("/cadastro", <Entrar modo="cadastro" />);
+    preencher({ name: usuario.name, email: usuario.email, password: "senha1234" });
+    enviar("Criar conta");
+    expect((await screen.findByRole("alert")).textContent).toBe("Muitas tentativas. Aguarde alguns minutos.");
+    expect([campo("name").value, campo("email").value, campo("password").value]).toEqual([usuario.name, usuario.email, "senha1234"]);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Criar conta" }));
+  });
+
   it("ao trocar de tela, a senha fica vazia e o e-mail continua; em Entrar, o foco vai à Senha só com o e-mail pronto (#88)", async () => {
     const descricao = () => document.getElementById(campo("password").getAttribute("aria-describedby") ?? "")?.textContent;
     montar("/cadastro", <Entrar modo="cadastro" />, <Route path="/entrar" element={<Entrar />} />);
