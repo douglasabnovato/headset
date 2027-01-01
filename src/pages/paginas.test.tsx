@@ -1,5 +1,5 @@
 /*
- * paginas.test.tsx · Carrinho sem cotação, lista de desejos com preço novo, "Comprar de novo", pedido que não carrega e checkout com a sessão vencida.
+ * paginas.test.tsx · Carrinho sem cotação, lista de desejos com preço novo, "Comprar de novo", pedido que não carrega, checkout com a sessão vencida e foco no erro do login.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -167,6 +167,48 @@ describe("checkout", () => {
     preencher({ cep: "36010000" });
     await screen.findByText(/Serviço de CEP indisponível/);
     await waitFor(() => expect(document.activeElement).toBe(campo("rua")));
+  });
+});
+describe("entrar e criar conta: foco no primeiro campo com erro (#77)", () => {
+  const campo = (nome: string) => document.querySelector<HTMLInputElement>(`[name="${nome}"]`)!;
+  const preencher = (valores: Record<string, string>) => Object.entries(valores).forEach(([nome, value]) => fireEvent.change(campo(nome), { target: { value } }));
+  const enviar = (nome: string) => {
+    const botao = screen.getByRole("button", { name: nome });
+    botao.focus();
+    fireEvent.click(botao);
+  };
+  /* O campo está com o foco e a mensagem ligada a ele */
+  const focoCom = (nome: string, mensagem: string) => {
+    expect(document.activeElement).toBe(campo(nome));
+    expect(document.getElementById(campo(nome).getAttribute("aria-describedby")!.split(" ")[0])!.textContent).toBe(mensagem);
+  };
+  beforeEach(() => { rotas["/api/auth/me"] = () => json({ error: "Faça login para continuar." }, 401); });
+
+  it("em Entrar, vai ao e-mail e, com ele certo, à senha", () => {
+    montar("/entrar", <Entrar />);
+    enviar("Entrar");
+    focoCom("email", "Informe um e-mail válido.");
+    preencher({ email: usuario.email });
+    enviar("Entrar");
+    focoCom("password", "Informe a senha.");
+  });
+
+  it("em Criar conta, vai ao nome, o primeiro dos três", () => {
+    montar("/cadastro", <Entrar modo="cadastro" />);
+    enviar("Criar conta");
+    focoCom("name", "Informe o nome completo.");
+    /* O mesmo erro de novo leva o foco de novo */
+    enviar("Criar conta");
+    focoCom("name", "Informe o nome completo.");
+  });
+
+  it("com o erro vindo da API, vai ao campo que ela apontou", async () => {
+    rotas["/api/auth/register"] = () => json({ error: "Já existe uma conta com este e-mail.", details: [{ campo: "email", mensagem: "E-mail já cadastrado." }] }, 409);
+    montar("/cadastro", <Entrar modo="cadastro" />);
+    preencher({ name: usuario.name, email: usuario.email, password: "senha1234" });
+    enviar("Criar conta");
+    await screen.findByText("E-mail já cadastrado.");
+    focoCom("email", "E-mail já cadastrado.");
   });
 });
 /* fim de paginas.test.tsx */

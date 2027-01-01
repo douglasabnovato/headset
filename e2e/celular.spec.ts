@@ -427,6 +427,62 @@ test.describe("celular, só com o teclado", () => {
   });
 });
 
+/* Entrar e Criar conta com erro, só com o teclado: o foco vai ao primeiro campo errado, e a mensagem é a descrição dele (#77) */
+for (const [caminho, botao, campo, mensagem] of [["/entrar", "Entrar", "E-mail", "Informe um e-mail válido."], ["/cadastro", "Criar conta", "Nome completo", "Informe o nome completo."]] as const) {
+  test(`o erro em ${caminho} leva o foco ao campo, a 320 px (#77)`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(caminho);
+    await tabAte(page, page.locator("#conteudo").getByRole("button", { name: botao, exact: true }));
+    await page.keyboard.press("Enter");
+    const alvo = page.getByRole("textbox", { name: campo, exact: true });
+    await expect(alvo).toBeFocused();
+    await expect(alvo).toHaveAccessibleDescription(mensagem);
+    /* O campo aparece inteiro, sem ficar atrás do cabeçalho preso no topo */
+    const [caixa, topo] = [(await alvo.boundingBox())!, (await page.locator("#root > header.topo").boundingBox())!];
+    expect(caixa.y).toBeGreaterThanOrEqual(topo.y + topo.height);
+    expect(caixa.y + caixa.height).toBeLessThanOrEqual(568);
+    expect(await violacoes(page)).toEqual([]);
+  });
+}
+
+/* O foco vai à Senha, com o texto selecionado, e o aviso a descreve, sem marcá-la como errada (#77). A resposta é simulada: a API
+   aceita 10 logins a cada 15 minutos, e a suíte já usa os 10 */
+test("com a senha errada, o foco vai à Senha para digitar de novo, a 320 px (#77)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("**/api/auth/login", (rota) => rota.fulfill({ status: 401, json: { error: "E-mail ou senha incorretos." } }));
+  await page.goto("/entrar");
+  await page.locator('[name="email"]').fill("cliente@empresa.test");
+  const senha = page.getByRole("textbox", { name: "Senha", exact: true });
+  await senha.fill("senhaErrada1");
+  const botao = page.locator("#conteudo").getByRole("button", { name: "Entrar", exact: true });
+  /* Duas vezes: o mesmo aviso de novo leva o foco de novo */
+  for (const tentativa of ["senhaErrada2", "senhaErrada3"]) {
+    await tabAte(page, botao);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
+    await expect(senha).toBeFocused();
+    await expect(senha).toHaveAccessibleDescription("E-mail ou senha incorretos.");
+    await expect(senha).toHaveAttribute("aria-invalid", "false");
+    await page.keyboard.type(tentativa);
+    await expect(senha).toHaveValue(tentativa);
+  }
+  expect(await violacoes(page)).toEqual([]);
+});
+
+test("sem conexão ao entrar, o foco continua no botão (#77)", async ({ page }) => {
+  await page.route("**/api/auth/login", (rota) => rota.abort("connectionrefused"));
+  await page.goto("/entrar");
+  await page.locator('[name="email"]').fill("cliente@empresa.test");
+  const senha = page.getByRole("textbox", { name: "Senha", exact: true });
+  await senha.fill("senhaDeTeste1");
+  const botao = page.locator("#conteudo").getByRole("button", { name: "Entrar", exact: true });
+  await tabAte(page, botao);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Sem conexão com o servidor");
+  await expect(botao).toBeFocused();
+  await expect(senha).toHaveAccessibleDescription("");
+});
+
 /* Cabeçalho: todo alvo com pelo menos 44 px de altura, nas rotas principais, nos 2 temas, com o menu aberto no celular (#64).
    A altura do cabeçalho no desktop fica em até 65 px: era 57, e a Decisão LIDER D10 pede o ok do responsável acima de +8 px */
 async function alvosDoCabecalho(page: Page, largura: number) {

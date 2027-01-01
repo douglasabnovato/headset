@@ -2,7 +2,7 @@
  * Entrar · Login e cadastro na mesma tela (abas), com validação por campo,
  * mensagens da API e retorno para a página de origem (?voltar=).
  */
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -20,7 +20,10 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
   const [f, setF] = useState({ name: "", email: "", password: "" });
   const [erros, setErros] = useState<Record<string, string>>({});
   const [geral, setGeral] = useState("");
+  /* A API recusou o e-mail com a senha (401) */
+  const [recusado, setRecusado] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const cadastro = modo === "cadastro";
 
   useEffect(() => {
@@ -33,6 +36,22 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
     if (user) navegar(voltar, { replace: true });
   }, [user, navegar, voltar]);
 
+  /* O foco vai ao primeiro campo com erro, da validação local ou da API: o leitor de tela lê o campo com a mensagem (#77) */
+  useEffect(() => {
+    if (Object.keys(erros).length) form.current?.querySelector<HTMLInputElement>("[aria-invalid='true']")?.focus();
+  }, [erros]);
+
+  /* Sem campo apontado: na senha errada, o foco vai à Senha, com o texto selecionado para digitar de novo. Nas outras falhas, como sem
+     conexão, volta ao botão, que o perdia para a página por ficar desativado durante o envio */
+  useEffect(() => {
+    if (!geral || enviando) return;
+    if (recusado) {
+      const senha = form.current?.querySelector<HTMLInputElement>("[name='password']");
+      senha?.focus();
+      senha?.select();
+    } else if (document.activeElement === document.body) form.current?.querySelector<HTMLButtonElement>("button[type='submit']")?.focus();
+  }, [geral, enviando, recusado]);
+
   /* Valida localmente e envia para a API. */
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
@@ -43,6 +62,7 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
     else if (cadastro && (f.password.length < 8 || !/[A-Za-z]/.test(f.password) || !/\d/.test(f.password))) x.password = "Use 8 caracteres ou mais, com letra e número.";
     setErros(x);
     setGeral("");
+    setRecusado(false);
     if (Object.keys(x).length) return;
     setEnviando(true);
     try {
@@ -52,6 +72,7 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
       if (err instanceof ApiError) {
         setErros(err.campos());
         setGeral(err.message);
+        setRecusado(err.status === 401);
       } else setGeral("Não foi possível entrar agora.");
     } finally {
       setEnviando(false);
@@ -70,11 +91,11 @@ export default function Entrar({ modo = "entrar" }: { modo?: "entrar" | "cadastr
           </div>
         )}
         {voltar === "/checkout" && !vencida && <div className="alert alert-info py-2">Entre para finalizar sua compra. Seu carrinho está salvo.</div>}
-        {geral && <div className="alert alert-danger py-2" role="alert">{geral}</div>}
-        <form onSubmit={enviar} noValidate className="d-grid gap-3">
+        {geral && <div id="auth-aviso" className="alert alert-danger py-2" role="alert">{geral}</div>}
+        <form ref={form} onSubmit={enviar} noValidate className="d-grid gap-3">
           {cadastro && <Campo nome="name" rotulo="Nome completo" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} erro={erros.name} />}
           <Campo nome="email" rotulo="E-mail" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} erro={erros.email} />
-          <Campo nome="password" rotulo="Senha" type="password" autoComplete={cadastro ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} erro={erros.password} ajuda={cadastro ? "Mínimo de 8 caracteres, com letra e número." : undefined} />
+          <Campo nome="password" rotulo="Senha" type="password" autoComplete={cadastro ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} erro={erros.password} aviso={geral && recusado ? "auth-aviso" : undefined} ajuda={cadastro ? "Mínimo de 8 caracteres, com letra e número." : undefined} />
           <button type="submit" className="btn btn-primary btn-lg" disabled={enviando}>
             {enviando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
             {cadastro ? "Criar conta" : "Entrar"}
