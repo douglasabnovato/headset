@@ -1,5 +1,7 @@
-/* Desempenho no navegador: CLS da página de produto e da vitrine filtrada (#32) e a imagem do destaque só na vitrine (#31) */
+/* Desempenho no navegador: CLS da página de produto e da vitrine filtrada (#32), a imagem do destaque só na vitrine (#31) e a letra servida
+   pela própria loja (#103) */
 import { expect, test, type Page } from "@playwright/test";
+import { letraPronta } from "./letra";
 
 const PRODUTO = "/produto/headset-kitty-quartz-rosa-quartzo";
 const IMAGEM_DESTAQUE = "/produtos/kitty-quartz.png";
@@ -116,5 +118,40 @@ test("na vitrine sem filtros, o esqueleto pinta a imagem do destaque antes do Re
   liberar();
   await expect(page.locator(".produto-card").first()).toBeVisible();
   expect(pedidos.length).toBeGreaterThanOrEqual(1);
+});
+/* A letra da loja (#103): vem do mesmo endereço, nos 4 pesos, e só depois do load, para não disputar a rede com a primeira tela */
+test("a Poppins vem da própria loja, nos 4 pesos e depois do load", async ({ page, baseURL }) => {
+  const pedidos: string[] = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "font" || /fonts\.(googleapis|gstatic)\.com/.test(r.url())) pedidos.push(r.url());
+  });
+  await page.goto("/");
+  await expect(page.locator(".produto-card").first()).toBeVisible();
+  await letraPronta(page);
+  await page.evaluate(() => Promise.all([400, 500, 600, 700].map((peso) => document.fonts.load(`${peso} 16px Poppins`))));
+  const pesos = await page.evaluate(() => [...document.fonts].filter((f) => f.family.replace(/"/g, "") === "Poppins" && f.status === "loaded").map((f) => f.weight).sort());
+  expect(pesos).toEqual(["400", "500", "600", "700"]);
+  expect(pedidos).toHaveLength(4);
+  for (const pedido of pedidos) expect(new URL(pedido).origin).toBe(baseURL);
+  const [inicio, load] = await page.evaluate(() => [
+    Math.min(...performance.getEntriesByType("resource").filter((r) => /\/fonte-|\.woff2/.test(r.name)).map((r) => r.startTime)),
+    (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventStart,
+  ]);
+  expect(inicio, "a letra só é pedida depois do load").toBeGreaterThanOrEqual(load);
+});
+
+test("sem a letra da loja, a página abre com a letra do sistema e sem erro", async ({ page }) => {
+  const erros: string[] = [];
+  page.on("pageerror", (e) => erros.push(e.message));
+  await page.route(/\/assets\/fonte-/, (rota) => rota.abort());
+  const falhou = page.waitForEvent("requestfailed", (r) => /\/assets\/fonte-/.test(r.url()));
+  await page.goto("/");
+  await falhou;
+  await expect(page.locator(".produto-card").first()).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test("a licença da Poppins vai junto do site", async ({ request }) => {
+  expect(await (await request.get("/licencas/poppins-OFL.txt")).text()).toContain("SIL OPEN FONT LICENSE Version 1.1");
 });
 /* fim de desempenho.spec.ts */

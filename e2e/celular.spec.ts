@@ -1,6 +1,7 @@
 /* Celular (375 × 812): axe WCAG A/AA sem violações, sem rolagem lateral e o caminho da compra só com o teclado (#46) */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { letraPronta } from "./letra";
 import { comoAdmin, comoCliente } from "./sessao";
 
 const PRODUTO = "/produto/headset-kitty-quartz-rosa-quartzo";
@@ -435,6 +436,7 @@ for (const [caminho, botao, campo, mensagem] of [["/entrar", "Entrar", "E-mail",
     await expect(alvo).toBeFocused();
     await expect(alvo).toHaveAccessibleDescription(mensagem);
     /* O campo aparece inteiro, sem ficar atrás do cabeçalho preso no topo */
+    await letraPronta(page);
     const [caixa, topo] = [(await alvo.boundingBox())!, (await page.locator("#root > header.topo").boundingBox())!];
     expect(caixa.y).toBeGreaterThanOrEqual(topo.y + topo.height);
     expect(caixa.y + caixa.height).toBeLessThanOrEqual(568);
@@ -462,6 +464,7 @@ test("com o e-mail já cadastrado, o aviso leva a Entrar e mantém a volta, só 
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await expect(link).toBeFocused();
+  await letraPronta(page);
   const [alvo, topo] = [(await link.boundingBox())!, (await page.locator("#root > header.topo").boundingBox())!];
   expect(alvo.y, "o cabeçalho preso não cobre o link").toBeGreaterThanOrEqual(topo.y + topo.height);
   await page.keyboard.press("Enter");
@@ -495,6 +498,7 @@ test("trocar entre Criar conta e Entrar leva o e-mail, mas não a senha, só com
   await expect(senha).toHaveValue("");
   await expect(senha).toBeFocused();
   await expect(senha).toHaveAccessibleDescription("Entrando como cliente@empresa.test");
+  await letraPronta(page);
   const [alvo, topo] = [(await senha.boundingBox())!, (await page.locator("#root > header.topo").boundingBox())!];
   expect(alvo.y, "o cabeçalho preso não cobre a Senha").toBeGreaterThanOrEqual(topo.y + topo.height);
   expect(alvo.y + alvo.height).toBeLessThanOrEqual(568);
@@ -570,6 +574,7 @@ for (const largura of [320, 375]) {
       const topo = page.locator("#root > header.topo");
       await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
       await page.addStyleTag({ content: `html { font-size: 200% } ${estilo}` });
+      await letraPronta(page);
       const logo = topo.getByRole("link", { name: /^Headset\s?store$/ });
       const menu = topo.getByRole("button", { name: "Abrir menu" });
       const cabe = (caixa: { x: number; width: number }, oque: string) => {
@@ -697,10 +702,7 @@ async function exemploCabe(page: Page) {
     return { util: Math.round(util), texto: Math.ceil(ctx.measureText(el.placeholder).width) };
   });
 }
-test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page, context }) => {
-  /* Só este teste deixa passar a Poppins (fonts.googleapis.com e fonts.gstatic.com); o resto da rede externa segue bloqueado */
-  await context.unrouteAll();
-  await context.route(/^https?:\/\/(?!localhost|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/, (rota) => rota.abort());
+test("busca do cabeçalho com o texto de exemplo inteiro, anônimo e admin, a 992, 1199, 1200 e 1280 px", async ({ page }) => {
   const larguras = [992, 1199, 1200, 1280];
   for (const logado of [false, true]) {
     if (logado) await comoAdmin(page);
@@ -722,8 +724,14 @@ test("a página nova já começa no topo, sem rolar até lá", async ({ page }) 
   await page.setViewportSize({ width: 1024, height: 812 });
   await page.goto("/");
   await expect(page.locator(".produto-card").first()).toBeVisible();
-  await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+  /* Espera a letra e o aviso da rolagem até 900: o navegador só avisa no quadro seguinte, e com a máquina lenta isso caía depois da troca de
+     endereço. O teste contava o ponto de saída como parada, com a página quieta (CI do #107) */
+  await letraPronta(page);
+  await page.evaluate(() => new Promise<void>((pronto) => {
+    window.addEventListener("scroll", () => requestAnimationFrame(() => requestAnimationFrame(() => pronto())), { once: true });
+    window.scrollTo({ top: 900, behavior: "instant" });
+  }));
+  expect(await page.evaluate(() => window.scrollY)).toBe(900);
   await page.evaluate(() => {
     const paradas: number[] = [];
     (window as unknown as { paradas: number[] }).paradas = paradas;

@@ -3,6 +3,7 @@
  * de quem visita, então cada tela roda com quatro tipos de letra.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { letraPronta } from "./letra";
 import { comoAdmin, comoCliente } from "./sessao";
 
 const LETRAS = [
@@ -21,14 +22,14 @@ const TELAS = [
   ["/produto/headset-kitty-quartz-rosa-quartzo", ".display-6"],
 ] as const;
 
-/* Espera a tela inteira, os cartões e a fonte da loja: medir antes deles deixava passar um preço partido. Sem rede, vale a do sistema */
+/* Espera a tela inteira, os cartões e a fonte da loja: medir antes deles deixava passar um preço partido. */
 async function abrir(page: Page, [rota, pronto]: (typeof TELAS)[number], estilo = "") {
   await page.goto(rota);
   await expect(page.locator(`#conteudo ${pronto}`).first()).toBeVisible();
   if (rota === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
   await page.addStyleTag({ content: `html { font-size: 200% } ${estilo}` });
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => document.fonts.ready);
+  await letraPronta(page);
 }
 
 /* Os textos que passam da tela ou do cartão que os corta. O que está numa caixa que rola, o que é só do leitor de tela e o atalho "Pular", fora da tela até o foco, não contam */
@@ -116,6 +117,7 @@ test("a 200% em 1280 px, a busca fica ao lado do logotipo, e os links, embaixo (
   await page.goto("/entrar");
   const topo = page.locator("#root > header.topo");
   await expect(topo).toBeVisible();
+  await letraPronta(page);
   /* As três de uma vez: a letra da loja chega em partes, e uma a uma o teste comparava o logotipo de antes com o link de depois */
   const alvos = topo.locator(".marca").or(topo.getByRole("searchbox")).or(topo.getByRole("link", { name: "Desejos" }));
   await expect(alvos).toHaveCount(3);
@@ -144,7 +146,7 @@ test.describe("cabeçalho preso", () => {
         await expect(page.locator(`#conteudo ${pronto}`).first()).toBeVisible();
         if (rota === "/") await expect(page.locator(".produto-card").first()).toBeVisible();
         await letra(page, tamanho);
-        await page.evaluate(() => document.fonts.ready);
+        await letraPronta(page);
         await page.locator(".rodape a").last().focus();
         const cobertos: string[] = [];
         let vistos = 0;
@@ -187,7 +189,7 @@ test.describe("cabeçalho preso", () => {
   test("com a letra normal, usar o cabeçalho não rola a página (#93)", async ({ page }) => {
     /* O que muda de altura acima do ponto lido muda o número da rolagem, e o navegador compensa: na tela, nada anda. Por isso a letra da loja, que
        pode chegar no meio do teste, fica de fora, e o destaque, que soma 75 px, já tem de estar lá */
-    await page.route(/fonts\.(googleapis|gstatic)\.com/, (pedido) => pedido.abort());
+    await page.route(/\.woff2?$/, (pedido) => pedido.abort());
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/");
     await expect(page.locator(TELAS[0][1])).toBeVisible();
@@ -207,6 +209,7 @@ test.describe("cabeçalho preso", () => {
     await page.getByRole("link", { name: "Pular para o conteúdo" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#conteudo")).toBeFocused();
+    await letraPronta(page);
     const [cabecalho, conteudo] = [(await topo(page).boundingBox())!, (await page.locator("#conteudo").boundingBox())!];
     expect(conteudo.y).toBeGreaterThanOrEqual(cabecalho.y + cabecalho.height - 1);
   });
@@ -288,7 +291,7 @@ for (const tamanho of [100, 200]) for (const [nome, estilo] of [...LETRAS, ...MA
     await expect(mais).toBeVisible();
     if (rota.startsWith("/produto")) for (let i = 1; i < 12; i += 1) await mais.click();
     await page.addStyleTag({ content: `html { font-size: ${tamanho}% } ${estilo}` });
-    await page.evaluate(() => document.fonts.ready);
+    await letraPronta(page);
     for (const largura of [320, 375, 576, 768, 992, 1200, 1440]) {
       await page.setViewportSize({ width: largura, height: 812 });
       const peca = await page.getByRole("group", { name: /^Quantidade de/ }).evaluate((grupo) => {
@@ -324,6 +327,7 @@ test("na sacola do checkout a 992 px, o preço fica ao lado do nome com a letra 
   const item = page.locator(".lista-carrinho__item");
   const topo = async (alvo: string) => Math.round((await item.locator(alvo).boundingBox())!.y);
   await expect(item).toBeVisible();
+  await letraPronta(page);
   expect(Math.abs((await topo(".lista-carrinho__preco")) - (await topo(".lista-carrinho__info")))).toBeLessThan(5);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   const direita = await item.evaluate((linha) => {

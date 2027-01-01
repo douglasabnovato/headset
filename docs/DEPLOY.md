@@ -21,7 +21,7 @@ Colocar no ar, sem custo, uma aplicação fullstack (React + Express + SQLite) q
 | Mudança | Arquivo | Por quê |
 |---|---|---|
 | A API entrega o `dist/` e devolve `index.html` nas rotas do React | `server/src/lib/front.ts`, `server/src/app.ts` | Um único serviço, mesma origem |
-| CSP explícita (hash do script inline do tema, Google Fonts, serviços de CEP) | `server/src/app.ts` | Sem ela, o `helmet` bloquearia o tema e o CEP |
+| CSP explícita (hash do script inline do tema, serviços de CEP) | `server/src/app.ts` | Sem ela, o `helmet` bloquearia o tema e o CEP |
 | `trust proxy` em produção | `server/src/app.ts` | Sem isso, os limites de login e de cadastro contariam todos os visitantes como um só IP |
 | `DEMO=1` desliga upload e aceita só imagens do catálogo | `server/src/config.ts`, `server/src/routes/products.ts` | A senha do admin é pública no README |
 | `server/.env` passa a ser lido; `DATABASE_URL=` vazio usa o padrão | `server/src/config.ts` | Antes o `.env` era ignorado e o valor vazio criava um banco temporário |
