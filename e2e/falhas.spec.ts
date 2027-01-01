@@ -1,4 +1,5 @@
-/* Falhas tratadas na vitrine: carregamento, erro de rede com nova tentativa e lista vazia */
+/* Falhas tratadas: na vitrine, carregamento, erro de rede com nova tentativa e lista vazia; no pedido, a falha de rede */
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /* Só a listagem do catálogo (/api/products e /api/products?...), não o produto do destaque (/api/products/<slug>) */
@@ -45,5 +46,25 @@ test("mostra a mensagem de vazio quando o catálogo não tem produtos", async ({
   await expect(page.getByText("Nenhum headphone encontrado")).toBeVisible();
   await expect(page.locator(".produto-card")).toHaveCount(0);
   await expect(page.getByText("0 produtos encontrados")).toBeAttached();
+});
+
+test("o pedido sem conexão não aparece como perdido, a 375 px (#75)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route("**/api/auth/me", (rota) => rota.fulfill({ json: { user: { id: 7, name: "Ana Lima", email: "ana@empresa.test", role: "customer" } } }));
+  await page.route("**/api/orders/1", (rota) => rota.abort("connectionrefused"));
+  await page.goto("/pedidos/1");
+  await expect(page.getByRole("heading", { name: "Não foi possível carregar o pedido" })).toBeVisible();
+  await expect(page.getByText(/não encontrado/i)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  /* A API responde de novo: o 404 é o único caso em que o pedido não existe */
+  await page.unroute("**/api/orders/1");
+  await page.route("**/api/orders/1", (rota) => rota.fulfill({ status: 404, json: { error: "Pedido não encontrado." } }));
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.getByRole("heading", { name: "Pedido não encontrado" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
 });
 /* fim de falhas.spec.ts */
