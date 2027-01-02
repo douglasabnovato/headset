@@ -21,7 +21,9 @@ export default function Home() {
   const { falha, titulo, ...tentativa } = useNovaTentativa(busca, caminho);
   const destaque = useApi<{ product: Produto }>(`/products/${DESTAQUE_SLUG}`);
   const levar = useRef<ScrollBehavior | null>(null);
-  const filtrando = ["q", "type", "connection", "sort", "page"].some((k) => params.has(k));
+  /* A página não é filtro: nela o destaque some, mas não há o que limpar (#117) */
+  const filtrando = ["q", "type", "connection", "sort"].some((k) => params.has(k));
+  const comDestaque = !filtrando && !params.has("page");
 
   useEffect(() => {
     document.title = params.get("q") ? `Busca: ${params.get("q")} · Headset Store` : "Headset Store · headphones, fones gamer e in-ear";
@@ -54,7 +56,7 @@ export default function Home() {
 
   return (
     <>
-      {!filtrando && !destaque.erro && <Headset produto={destaque.dados?.product ?? null} />}
+      {comDestaque && !destaque.erro && <Headset produto={destaque.dados?.product ?? null} />}
       <section aria-labelledby="catalogo-titulo" className="mt-4">
         <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
           <h2 id="catalogo-titulo" ref={titulo} className="h3 mb-0" tabIndex={-1}>
@@ -91,7 +93,7 @@ export default function Home() {
         <p className="visually-hidden" role="status">{dados && !falha ? `${dados.total} ${dados.total === 1 ? "produto encontrado" : "produtos encontrados"}` : ""}</p>
         {carregando && !dados && !falha && <Carregando texto="Carregando headphones…" />}
         {falha && <Vazio titulo="Não foi possível carregar o catálogo" texto={falha.message} acao={<TentarDeNovo {...tentativa} />} />}
-        {dados && !falha && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto="Tente outra palavra ou remova algum filtro." acao={<button className="btn btn-primary" onClick={limpar}>Limpar filtros</button>} />}
+        {dados && !falha && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto={filtrando ? "Tente outra palavra ou remova algum filtro." : "Esta página do catálogo não existe."} acao={<button className="btn btn-primary" onClick={limpar}>{filtrando ? "Limpar filtros" : "Ir à primeira página"}</button>} />}
         {dados && !falha && dados.items.length > 0 && (
           <div className="vitrine-lista">
             <p className="text-body-secondary small">{dados.total} {dados.total === 1 ? "produto" : "produtos"}</p>

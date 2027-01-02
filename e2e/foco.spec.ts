@@ -183,4 +183,31 @@ test("no catálogo, trocar o tipo, a conexão ou a ordem não tira o foco do cam
   await expect(page).toHaveURL(/type=/);
   await expect(page.getByLabel("Tipo")).toBeFocused();
 });
+/* A página não é filtro: sozinha, não há o que limpar (#117) */
+test("no catálogo, Limpar filtros só aparece com filtro, e limpa também a página (#117)", async ({ page }) => {
+  const limpar = page.getByRole("button", { name: "Limpar filtros" });
+  const destaque = page.locator("#root .destaque");
+  await page.goto("/?page=2");
+  await expect(page.locator(".produto-card").first()).toBeVisible();
+  await expect(limpar).toHaveCount(0);
+  await expect(destaque).toHaveCount(0);
+  for (const filtro of ["q=headset", "type=gamer", "connection=cabo", "sort=menor-preco"]) {
+    await page.goto(`/?${filtro}`);
+    await expect(limpar.first()).toBeVisible();
+    await expect(destaque).toHaveCount(0);
+  }
+  await page.goto("/?sort=menor-preco&page=2");
+  await expect(page.getByRole("button", { name: "2", exact: true })).toHaveAttribute("aria-current", "page");
+  await limpar.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(limpar).toHaveCount(0);
+  await expect(page.locator("#destaque-titulo")).toBeVisible();
+  /* Um endereço antigo, de uma página que não existe mais */
+  await page.goto("/?page=99");
+  await expect(page.getByText("Esta página do catálogo não existe.")).toBeVisible();
+  await expect(limpar).toHaveCount(0);
+  await page.getByRole("button", { name: "Ir à primeira página" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(tituloDoCatalogo(page)).toBeFocused();
+});
 /* fim de foco.spec.ts */
