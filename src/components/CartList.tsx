@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import type { Cotacao } from "../api/client";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
+import { useFocoAoRemover } from "../hooks/useFocoAoRemover";
 import { moeda, moedaQueQuebra } from "../lib/format";
 import { Quantidade } from "./ui";
 
@@ -13,8 +14,9 @@ import { Quantidade } from "./ui";
 export default function CartList({ cotacao, compacta = false }: { cotacao: Cotacao | null; compacta?: boolean }) {
   const { itens, alterar, remover } = useCart();
   const avisar = useToast();
+  const { lista, marcar, semRepetir } = useFocoAoRemover(itens.length);
   return (
-    <ul className="lista-carrinho list-unstyled mb-0">
+    <ul ref={lista} className="lista-carrinho list-unstyled mb-0">
       {itens.map(({ produto: p, quantidade }) => {
         const linha = cotacao?.linhas.find((l) => l.productId === p.id);
         const problema = linha?.problema;
@@ -28,7 +30,7 @@ export default function CartList({ cotacao, compacta = false }: { cotacao: Cotac
               {problema === "estoque" && <div className="small text-danger" role="alert">{linha?.product?.stock ? `Só temos ${linha.product.stock} em estoque. Ajuste a quantidade.` : "Esgotado no momento. Remova para continuar."}</div>}
               <div className="lista-carrinho__acoes d-flex align-items-center mt-2">
                 <Quantidade valor={quantidade} max={Math.max(quantidade, p.stock)} onChange={(n) => alterar(p.id, n)} rotulo={p.name} />
-                <button type="button" className="btn btn-link btn-sm text-danger lista-carrinho__remover" onClick={() => { remover(p.id); avisar(`${p.name} removido do carrinho.`, "info"); }} aria-label={`Remover ${p.name} ${p.color} do carrinho`}>Remover</button>
+                <button type="button" className="btn btn-link btn-sm text-danger lista-carrinho__remover" data-acao="remover" onKeyDown={semRepetir} onClick={(e) => { marcar(e.currentTarget); remover(p.id); avisar(`${p.name} removido do carrinho.`, "info"); }} aria-label={`Remover ${p.name} ${p.color} do carrinho`}>Remover</button>
               </div>
             </div>
             {/* O rótulo oculto diz ao leitor de tela o que é esse valor; na tela, a posição explica (#51) */}
