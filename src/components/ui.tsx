@@ -40,10 +40,11 @@ export function TentarDeNovo({ tentando, tentar, botao, cor = "btn-primary" }: P
   );
 }
 
-type CampoProps = InputHTMLAttributes<HTMLInputElement> & { rotulo: string; erro?: string; ajuda?: string; carregando?: boolean; nome: string; aviso?: string };
+type CampoProps = InputHTMLAttributes<HTMLInputElement> & { rotulo: string; erro?: string; ajuda?: string; ajudaMuda?: boolean; carregando?: boolean; nome: string; aviso?: string };
 
-/* Campo com rótulo, ajuda e mensagem de erro ligadas por aria-describedby. `aviso` é o id de um texto de fora que também o descreve. */
-export function Campo({ rotulo, erro, ajuda, carregando, nome, aviso, className = "", ...resto }: CampoProps) {
+/* Campo com rótulo, ajuda e mensagem de erro ligadas por aria-describedby. `aviso` é o id de um texto de fora que também o descreve.
+   Com `ajudaMuda`, o leitor de tela lê a ajuda quando ela muda, mesmo com o foco em outro campo (#119). */
+export function Campo({ rotulo, erro, ajuda, ajudaMuda, carregando, nome, aviso, className = "", ...resto }: CampoProps) {
   const id = useId();
   const idErro = `${id}-erro`;
   const idAjuda = `${id}-ajuda`;
@@ -54,7 +55,7 @@ export function Campo({ rotulo, erro, ajuda, carregando, nome, aviso, className 
         <input id={id} name={nome} className={`form-control ${erro ? "is-invalid" : ""}`} aria-invalid={!!erro} aria-describedby={[aviso ?? "", erro ? idErro : "", ajuda ? idAjuda : ""].filter(Boolean).join(" ") || undefined} aria-busy={carregando || undefined} {...resto} />
         {carregando && <span className="spinner-border spinner-border-sm campo__giro" role="status"><span className="visually-hidden">Buscando…</span></span>}
       </div>
-      {ajuda && !erro && <div id={idAjuda} className="form-text">{ajuda}</div>}
+      {ajuda && !erro && <div id={idAjuda} className="form-text" role={ajudaMuda ? "status" : undefined}>{ajuda}</div>}
       {erro && <div id={idErro} className="invalid-feedback d-block">{erro}</div>}
     </div>
   );
