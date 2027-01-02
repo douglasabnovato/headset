@@ -323,7 +323,7 @@ describe("entrar e criar conta: foco no primeiro campo com erro (#77)", () => {
     preencher({ name: usuario.name, email: usuario.email, password: "senha1234" });
     enviar("Criar conta");
     await screen.findByText("E-mail já cadastrado.");
-    /* O React move o foco num passo depois de pôr a mensagem na tela: aqui e no teste abaixo, o foco se espera */
+    /* O React move o foco num passo depois de pôr a mensagem na tela: aqui, o foco se espera */
     await waitFor(() => focoCom("email", "E-mail já cadastrado."));
     /* O aviso leva a Entrar, e some quando o erro é outro (#81) */
     expect(screen.getByRole("link", { name: "Entrar na sua conta" }).getAttribute("href")).toMatch(/^\/entrar/);
@@ -333,14 +333,13 @@ describe("entrar e criar conta: foco no primeiro campo com erro (#77)", () => {
     expect(screen.queryByRole("link", { name: "Entrar na sua conta" })).toBeNull();
   });
 
-  it("com o cadastro acima do limite, mostra o aviso, guarda o que foi digitado e devolve o foco ao botão (#87)", async () => {
+  it("com o cadastro acima do limite, mostra o aviso e guarda o que foi digitado (#87); a volta do foco ao botão está em e2e/falhas.spec.ts", async () => {
     rotas["/api/auth/register"] = () => json({ error: "Muitas tentativas. Aguarde alguns minutos." }, 429);
     montar("/cadastro", <Entrar modo="cadastro" />);
     preencher({ name: usuario.name, email: usuario.email, password: "senha1234" });
     enviar("Criar conta");
     expect((await screen.findByRole("alert")).textContent).toBe("Muitas tentativas. Aguarde alguns minutos.");
     expect([campo("name").value, campo("email").value, campo("password").value]).toEqual([usuario.name, usuario.email, "senha1234"]);
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Criar conta" })));
   });
 
   it("ao trocar de tela, a senha fica vazia e o e-mail continua; em Entrar, o foco vai à Senha só com o e-mail pronto (#88)", async () => {

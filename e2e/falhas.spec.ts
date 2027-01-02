@@ -84,6 +84,27 @@ test("o produto que não existe não oferece Tentar de novo, nem depois de uma f
   await expect(page.getByRole("heading", { name: "Produto não encontrado" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
 });
+/* No navegador, e não no jsdom: lá o botão desativado às vezes segura o foco, e o teste passava sem a volta (R19 de QA do #110) */
+test("com o cadastro acima do limite, o foco sai do botão desativado e volta a ele com o aviso (#87)", async ({ page }) => {
+  let liberar: () => void = () => {};
+  const espera = new Promise<void>((pronto) => (liberar = pronto));
+  await page.route("**/api/auth/register", async (rota) => {
+    await espera;
+    return rota.fulfill({ status: 429, json: { error: "Muitas tentativas. Aguarde alguns minutos." } });
+  });
+  await page.goto("/cadastro");
+  await page.getByLabel("Nome").fill("Ana Lima");
+  await page.getByLabel("E-mail").fill("ana@empresa.test");
+  await page.getByLabel("Senha").fill("senha1234");
+  const botao = page.locator("#conteudo button[type=submit]");
+  await botao.focus();
+  await page.keyboard.press("Enter");
+  await expect(botao).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => document.activeElement === document.body), "o botão desativado perde o foco").toBe(true);
+  liberar();
+  await expect(page.getByRole("alert")).toHaveText("Muitas tentativas. Aguarde alguns minutos.");
+  await expect(botao).toBeFocused();
+});
 /* Só com o teclado, a 320 px: o botão não some, o foco não se perde, e ele tem 44 px (#78) */
 for (const [caminho, rotaApi, titulo, json] of [
   ["/pedidos", "**/api/orders", "Você ainda não fez pedidos", { orders: [] }],
