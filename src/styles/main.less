@@ -159,7 +159,8 @@ body {
   /* Com a letra a 200% em 320 px, o logotipo não cabe numa linha: o fone fica em cima e o nome, sempre inteiro, embaixo (#90). O espaço até
      o menu vai no container: como margem do logo, contava mesmo com o menu na linha de baixo */
   @media (max-width: 1199.98px) {
-    .container { column-gap: 1rem; }
+    /* 6vw: a 375 px, com a letra a 200%, faltava menos de 1 px para o logotipo caber numa linha (#122). Com a letra normal, valem os 0.75rem de sempre */
+    .container { column-gap: 1rem; padding-inline: min(0.75rem, 6vw); }
     .marca { margin-inline-end: 0; white-space: normal; }
   }
   .nav-link { padding-block: 10px; }
@@ -200,12 +201,24 @@ body {
 // Destaque (card original do projeto Headset)
 /* A Poppins só chega depois do load e é mais larga que a letra do sistema: a 375 px, a oferta e os botões ganhavam linhas, e o catálogo
    descia 80 px. Até ela chegar, o destaque usa a letra do sistema na largura da Poppins (razões medidas nos textos dele, #116). Só as letras latinas: o ♡ continua na letra do sistema, do tamanho de sempre */
-@font-face { font-family: "Reserva Segoe"; font-weight: 400 500; src: local("Segoe UI"); size-adjust: 114%; unicode-range: U+0000-024F; }
-@font-face { font-family: "Reserva Segoe"; font-weight: 600 700; src: local("Segoe UI Bold"); size-adjust: 110%; unicode-range: U+0000-024F; }
-@font-face { font-family: "Reserva Arial"; font-weight: 400 500; src: local("Arial"), local("Liberation Sans"); size-adjust: 113%; unicode-range: U+0000-024F; }
-@font-face { font-family: "Reserva Arial"; font-weight: 600 700; src: local("Arial Bold"), local("Liberation Sans Bold"); size-adjust: 107%; unicode-range: U+0000-024F; }
+/* Cada peso tem a sua razão, e os números também: com a letra do navegador a 150%, uma razão para dois pesos já mudava o título de linha (#122) */
+@numeros: U+0024, U+002C-002E, U+0030-0039;
+@letras: U+0000-0023, U+0025-002B, U+002F, U+003A-024F;
+.reserva(@nome, @peso, @fonte, @letra, @numero) {
+  @font-face { font-family: @nome; font-weight: @peso; src: @fonte; size-adjust: @letra; unicode-range: @letras; }
+  @font-face { font-family: @nome; font-weight: @peso; src: @fonte; size-adjust: @numero; unicode-range: @numeros; }
+}
+.reserva("Reserva Segoe"; 400; local("Segoe UI"); 114%; 106%);
+.reserva("Reserva Segoe"; 500; local("Segoe UI"); 111%; 109%);
+.reserva("Reserva Segoe"; 600; local("Segoe UI Bold"); 112%; 110%);
+.reserva("Reserva Segoe"; 700; local("Segoe UI Bold"); 108%; 104%);
+.reserva("Reserva Arial"; 400; ~'local("Arial"), local("Liberation Sans")'; 113%; 99%);
+.reserva("Reserva Arial"; 500; ~'local("Arial"), local("Liberation Sans")'; 111%; 102%);
+.reserva("Reserva Arial"; 600; ~'local("Arial Bold"), local("Liberation Sans Bold")'; 107%; 107%);
+.reserva("Reserva Arial"; 700; ~'local("Arial Bold"), local("Liberation Sans Bold")'; 107.5%; 105%);
+/* No cabeçalho também: a 375 px, com a letra maior, a marca crescia e o botão do menu descia de linha, com a página toda atrás (#122) */
+.topo, .destaque { font-family: "Poppins", "Reserva Segoe", "Reserva Arial", system-ui, sans-serif; }
 .destaque {
-  font-family: "Poppins", "Reserva Segoe", "Reserva Arial", system-ui, sans-serif;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   gap: 2rem;

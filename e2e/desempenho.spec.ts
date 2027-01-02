@@ -153,7 +153,10 @@ for (const tamanho of [100, 200]) {
 }
 
 /* A Poppins chega depois do destaque e é mais larga que a letra do sistema: sem a reserva, a 375 px o texto ganhava linhas (#116) */
-test("o catálogo não sai do lugar quando a letra da loja chega (#116)", async ({ page }) => {
+/* A letra aumenta pela configuração do navegador, como quem precisa dela faz: o html { font-size } não muda as medidas do @media (#122) */
+for (const tamanho of [100, 150, 200]) test(`com a letra do navegador a ${tamanho}%, o catálogo não sai do lugar quando a letra da loja chega (#116, #122)`, async ({ page }) => {
+  const navegador = await page.context().newCDPSession(page);
+  await navegador.send("Page.setFontSizes", { fontSizes: { standard: (16 * tamanho) / 100, fixed: Math.round((13 * tamanho) / 100) } });
   let liberar: () => void = () => {};
   const espera = new Promise<void>((pronto) => (liberar = pronto));
   await page.route("**/*.woff2", async (rota) => {
@@ -165,19 +168,20 @@ test("o catálogo não sai do lugar quando a letra da loja chega (#116)", async 
   const temLetra = await page.evaluate(() => Promise.any(["Segoe UI", "Arial", "Liberation Sans"].map((nome) => new FontFace("sonda", `local("${nome}")`).load())).then(() => true, () => false));
   test.skip(!temLetra, "o sistema não tem nenhuma das letras da reserva");
   const larguras = [320, 375, 768, 1280];
+  const catalogo = page.getByRole("heading", { name: "Headphones", exact: true });
   const medir = async () => {
-    const alturas: number[] = [];
+    const lugares: number[] = [];
     for (const largura of larguras) {
       await page.setViewportSize({ width: largura, height: 812 });
-      alturas.push(await page.evaluate(() => document.querySelector("#root .destaque")!.getBoundingClientRect().height));
+      lugares.push(await catalogo.evaluate((titulo) => titulo.getBoundingClientRect().top + window.scrollY));
     }
-    return alturas;
+    return lugares;
   };
   const antes = await medir();
   liberar();
   await letraPronta(page);
   const depois = await medir();
-  larguras.forEach((largura, i) => expect(Math.abs(depois[i] - antes[i]), `a ${largura} px, o destaque muda de altura`).toBeLessThanOrEqual(8));
+  larguras.forEach((largura, i) => expect(Math.abs(depois[i] - antes[i]), `a ${largura} px, o catálogo sai do lugar`).toBeLessThanOrEqual(8));
 });
 
 /* A letra da loja (#103): vem do mesmo endereço, nos 4 pesos, e só depois do load, para não disputar a rede com a primeira tela */
