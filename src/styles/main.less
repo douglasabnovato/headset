@@ -445,13 +445,12 @@ fieldset.card legend { float: none; width: auto; }
   display: grid;
   gap: 0.5rem;
   max-width: min(380px, calc(100vw - 2rem));
-  /* No celular, por cima do cabeçalho, e um de cada vez: embaixo, o aviso ficava sobre o Subtotal que acabou de mudar, e logo abaixo do
+  /* No celular, por cima do cabeçalho, e um de cada vez (ToastContext.tsx): embaixo, o aviso ficava sobre o Subtotal que acabou de mudar, e logo abaixo do
      cabeçalho, sobre o botão com o foco (#118). O toque passa por ele e chega ao menu */
   @media (max-width: 767.98px) {
     top: 0.5rem;
     bottom: auto;
     pointer-events: none;
-    > .aviso:not(.aviso--erro):not(:last-child) { display: none; }
   }
 }
 .aviso {
