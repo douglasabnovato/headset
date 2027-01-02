@@ -122,7 +122,7 @@ for (const movimento of ["reduce", "no-preference"] as const) {
 }
 
 for (const demora of [0, 800]) {
-  test(`no catálogo, Limpar filtros leva o foco ao título, que ${demora ? "continua à vista com o destaque chegando depois" : "não sai do lugar"} (#106)`, async ({ page }) => {
+  test(`no catálogo, Limpar filtros leva o foco ao título, que não sai do lugar${demora ? " com o destaque chegando depois" : ""} (#106)`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.route("**/api/products/headset-kitty-quartz-rosa-quartzo", async (rota) => {
       await new Promise((pronto) => setTimeout(pronto, demora));
@@ -152,13 +152,12 @@ for (const demora of [0, 800]) {
       await expect(page.locator(".produto-card").first()).toBeVisible();
       /* A resposta chega na hora; com o processador ocupado, a página é que leva segundos para desenhar o destaque (medido: até 3,6 s) */
       await resposta;
-      await expect(page.locator("#destaque-titulo")).toBeAttached({ timeout: 20_000 });
+      await expect(page.locator("#destaque-titulo")).toBeVisible({ timeout: 20_000 });
       await expect(tituloDoCatalogo(page)).toBeFocused();
       await page.waitForTimeout(500);
-      /* O lugar guardado para o destaque é menor que ele: chegando depois, ele ainda empurra o título um pouco */
       const lugares = await page.evaluate(() => (window as unknown as { lugares: number[] }).lugares);
       expect(lugares.length).toBeGreaterThan(5);
-      expect(Math.max(...lugares.map((y) => Math.abs(y - antes))), `${caminho}: o título anda na tela`).toBeLessThanOrEqual(demora ? 200 : 30);
+      expect(Math.max(...lugares.map((y) => Math.abs(y - antes))), `${caminho}: o título anda na tela`).toBeLessThanOrEqual(30);
       await expect(page).toHaveURL(/\/$/);
     }
   });
