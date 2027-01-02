@@ -14,6 +14,7 @@ import { contarEvento } from "../lib/medicao";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { useCotacao } from "../hooks/useCotacao";
+import { useFocoAoEsvaziar } from "../hooks/useFocoAoRemover";
 import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import CartList, { Resumo } from "../components/CartList";
 import { Campo, TentarDeNovo, Vazio } from "../components/ui";
@@ -36,6 +37,7 @@ export default function Checkout() {
   const { itens, esvaziar } = useCart();
   const { cotacao, carregando: cotando, erro: erroCotacao, recotar } = useCotacao();
   const { falha: falhaCotacao, titulo, ...tentativa } = useNovaTentativa({ erro: erroCotacao, carregando: cotando, recarregar: recotar }, "/cart/quote");
+  const tituloVazio = useFocoAoEsvaziar(itens.length);
   const avisar = useToast();
   const [dados, setDados] = useState<DadosCheckout>(() => (rascunho && rascunho.dono === user?.email ? rascunho.dados : { nome: user?.name ?? "", email: user?.email ?? "", telefone: "", cep: "", rua: "", numero: "", bairro: "", cidade: "", uf: "", cartao: "", titular: "", validade: "", cvv: "" }));
   const [erros, setErros] = useState<Erros>({});
@@ -164,7 +166,7 @@ export default function Checkout() {
     );
   }
 
-  if (!itens.length) return <Vazio titulo="Seu carrinho está vazio" texto="Adicione um headphone para finalizar a compra." acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
+  if (!itens.length) return <Vazio tituloRef={tituloVazio} titulo="Seu carrinho está vazio" texto="Adicione um headphone para finalizar a compra." acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
 
   const band = bandeira(dados.cartao);
 

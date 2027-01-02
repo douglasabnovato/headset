@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useCart } from "../context/CartContext";
 import { useCotacao } from "../hooks/useCotacao";
+import { useFocoAoEsvaziar } from "../hooks/useFocoAoRemover";
 import { useNovaTentativa } from "../hooks/useNovaTentativa";
 import CartList, { Resumo } from "../components/CartList";
 import { TentarDeNovo, Vazio } from "../components/ui";
@@ -14,6 +15,7 @@ export default function Carrinho() {
   const { itens, esvaziar } = useCart();
   const { cotacao, carregando, erro, recotar } = useCotacao();
   const { falha, titulo, ...tentativa } = useNovaTentativa({ erro, carregando, recarregar: recotar }, "/cart/quote");
+  const tituloVazio = useFocoAoEsvaziar(itens.length);
   const navegar = useNavigate();
   const bloqueado = !cotacao || carregando || cotacao.linhas.some((l) => l.problema);
 
@@ -21,7 +23,7 @@ export default function Carrinho() {
     document.title = "Carrinho · Headset Store";
   }, []);
 
-  if (!itens.length) return <Vazio titulo="Seu carrinho está vazio" texto="Que tal escolher um headphone?" acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
+  if (!itens.length) return <Vazio tituloRef={tituloVazio} titulo="Seu carrinho está vazio" texto="Que tal escolher um headphone?" acao={<Link to="/" className="btn btn-primary">Ver catálogo</Link>} />;
 
   return (
     <div className="row g-4 compra">
