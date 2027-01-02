@@ -90,7 +90,7 @@ body {
   position: relative;
   color: #fff;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em + var(--espaco, 0em));
   /* Sem estas variáveis, o .btn do Bootstrap deixa o fundo transparente no hover e no desabilitado */
   .botao-cor(@marca, @marca-escura);
   --bs-btn-disabled-color: #fff;
@@ -134,7 +134,7 @@ body {
 }
 .marca {
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em + var(--espaco, 0em));
   &__store { color: var(--bs-link-color); font-weight: 500; margin-left: 2px; }
 }
 .busca { max-width: 440px; }
@@ -204,8 +204,15 @@ body {
 @font-face { font-family: "Reserva Segoe"; font-weight: 600 700; src: local("Segoe UI Bold"); size-adjust: 110%; unicode-range: U+0000-024F; }
 @font-face { font-family: "Reserva Arial"; font-weight: 400 500; src: local("Arial"), local("Liberation Sans"); size-adjust: 113%; unicode-range: U+0000-024F; }
 @font-face { font-family: "Reserva Arial"; font-weight: 600 700; src: local("Arial Bold"), local("Liberation Sans Bold"); size-adjust: 107%; unicode-range: U+0000-024F; }
+/* No cabeçalho também: a 375 px, com a letra maior, a marca crescia e o botão do menu descia de linha, com a página toda atrás. A troca
+   das letras, sem salto, é feita em lib/trocarLetra.ts (#122) */
+.topo, .destaque { font-family: "Reserva Segoe", "Reserva Arial", system-ui, sans-serif; }
+[data-letra="pronta"] { .topo, .destaque { font-family: "Poppins", "Reserva Segoe", "Reserva Arial", system-ui, sans-serif; } }
+.topo { --espaco: var(--espaco-topo, 0em); min-height: var(--altura-topo, 0); }
+.destaque { --espaco: var(--espaco-destaque, 0em); min-height: var(--altura-destaque, 0); }
+/* Dentro da marca não: o nome da loja herda o espaço dela */
+:where(.topo, .destaque) :where(:not(.marca *)) { letter-spacing: var(--espaco); }
 .destaque {
-  font-family: "Poppins", "Reserva Segoe", "Reserva Arial", system-ui, sans-serif;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   gap: 2rem;

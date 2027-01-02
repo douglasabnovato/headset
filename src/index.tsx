@@ -8,6 +8,7 @@ import "./styles/main.less";
 import App from "./App";
 import { esperarDestaque } from "./lib/esperarDestaque";
 import { iniciarMedicao } from "./lib/medicao";
+import { trocarLetra } from "./lib/trocarLetra";
 
 /* O React só troca o esqueleto depois que a imagem do destaque pinta (até 2,5 s) (#15). */
 esperarDestaque()
@@ -22,7 +23,11 @@ esperarDestaque()
 
 /* A letra da loja só depois do load: pedida antes, ela disputa a rede com a primeira tela e atrasa a pintura no celular. Se não chegar,
    fica a letra do sistema (#103) */
-const carregarFonte = () => void import("./fonte").catch(() => undefined);
+const carregarFonte = () =>
+  void import("./fonte")
+    .then(() => Promise.all([400, 500, 600, 700].map((peso) => document.fonts.load(`${peso} 1rem Poppins`))))
+    .then(trocarLetra)
+    .catch(() => undefined);
 if (document.readyState === "complete") carregarFonte();
 else window.addEventListener("load", carregarFonte);
 

@@ -5,5 +5,6 @@ import type { Page } from "@playwright/test";
 export async function letraPronta(page: Page) {
   await page.waitForFunction(() => [...document.fonts].filter((f) => f.family.replace(/"/g, "") === "Poppins").length === 4, null, { timeout: 30_000 });
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForSelector("html[data-letra=pronta]"); // o cabeçalho e o destaque trocam por último (#122)
 }
 /* fim de letra.ts */

@@ -152,33 +152,47 @@ for (const tamanho of [100, 200]) {
   });
 }
 
-/* A Poppins chega depois do destaque e é mais larga que a letra do sistema: sem a reserva, a 375 px o texto ganhava linhas (#116) */
-test("o catálogo não sai do lugar quando a letra da loja chega (#116)", async ({ page }) => {
-  let liberar: () => void = () => {};
-  const espera = new Promise<void>((pronto) => (liberar = pronto));
-  await page.route("**/*.woff2", async (rota) => {
-    await espera;
-    return rota.continue();
-  });
-  await page.goto("/");
-  await expect(page.locator("#destaque-titulo")).toBeVisible();
-  const temLetra = await page.evaluate(() => Promise.any(["Segoe UI", "Arial", "Liberation Sans"].map((nome) => new FontFace("sonda", `local("${nome}")`).load())).then(() => true, () => false));
-  test.skip(!temLetra, "o sistema não tem nenhuma das letras da reserva");
-  const larguras = [320, 375, 768, 1280];
-  const medir = async () => {
-    const alturas: number[] = [];
-    for (const largura of larguras) {
+/* A Poppins chega depois do destaque e tem outra largura: a cada troca, uma palavra podia mudar de linha e levar o catálogo junto (#116).
+   A letra aumenta pela configuração do navegador, como faz quem precisa dela. A reserva mais estreita e a mais larga imitam aparelhos com
+   outras letras instaladas: no Linux da CI, a mesma tela quebrava em outro ponto (#122, #129) */
+for (const [tamanho, reserva] of [[100, 1], [125, 1], [150, 1], [200, 1], [100, 0.96], [150, 0.96], [150, 1.04], [200, 1.04]]) {
+  test(`com a letra a ${tamanho}% e a reserva a ${reserva * 100}%, o catálogo não sai do lugar quando a letra da loja chega (#122)`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const navegador = await page.context().newCDPSession(page);
+    await navegador.send("Page.setFontSizes", { fontSizes: { standard: (16 * tamanho) / 100, fixed: Math.round((13 * tamanho) / 100) } });
+    let trocadas = 0;
+    await page.route("**/*.css", async (rota) => {
+      const resposta = await rota.fetch();
+      const css = (await resposta.text()).replace(/size-adjust:\s*([\d.]+)%/g, (_, n) => {
+        trocadas += 1;
+        return `size-adjust:${Number(n) * reserva}%`;
+      });
+      return rota.fulfill({ response: resposta, body: css });
+    });
+    let liberar: () => void = () => {};
+    let espera = Promise.resolve();
+    await page.route("**/*.woff2", async (rota) => {
+      await espera;
+      return rota.continue();
+    });
+    const catalogo = page.getByRole("heading", { name: "Headphones", exact: true });
+    const lugar = () => catalogo.evaluate((titulo) => titulo.getBoundingClientRect().top + window.scrollY);
+    for (const largura of [320, 360, 375, 414, 600, 768, 1024, 1280]) {
+      espera = new Promise((pronto) => (liberar = pronto));
       await page.setViewportSize({ width: largura, height: 812 });
-      alturas.push(await page.evaluate(() => document.querySelector("#root .destaque")!.getBoundingClientRect().height));
+      await page.goto("/");
+      await expect(page.locator("#destaque-titulo")).toBeVisible();
+      const antes = await lugar();
+      liberar();
+      await letraPronta(page);
+      expect(Math.abs((await lugar()) - antes), `a ${largura} px, o catálogo sai do lugar`).toBeLessThanOrEqual(8);
     }
-    return alturas;
-  };
-  const antes = await medir();
-  liberar();
-  await letraPronta(page);
-  const depois = await medir();
-  larguras.forEach((largura, i) => expect(Math.abs(depois[i] - antes[i]), `a ${largura} px, o destaque muda de altura`).toBeLessThanOrEqual(8));
-});
+    expect(trocadas, "a reserva foi trocada").toBeGreaterThan(0);
+    /* Em outra largura, o ajuste não vale mais */
+    await page.setViewportSize({ width: 700, height: 812 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.cssText)).not.toMatch(/--(espaco|altura)-/);
+  });
+}
 
 /* A letra da loja (#103): vem do mesmo endereço, nos 4 pesos, e só depois do load, para não disputar a rede com a primeira tela */
 test("a Poppins vem da própria loja, nos 4 pesos e depois do load", async ({ page, baseURL }) => {
