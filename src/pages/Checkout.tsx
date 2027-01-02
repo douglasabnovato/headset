@@ -47,6 +47,8 @@ export default function Checkout() {
   const [erroGeral, setErroGeral] = useState("");
   const [concluido, setConcluido] = useState<Pedido | null>(null);
   const ultimoCep = useRef("");
+  const depoisDoCep = useRef<keyof DadosCheckout | null>(null); // para onde vai o foco quando a busca acaba
+  const doCep = useRef({ rua: "", bairro: "" }); // o que a última busca preencheu
   const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -69,10 +71,15 @@ export default function Checkout() {
     setErros((x) => ({ ...x, [campo]: e }));
   };
 
-  /* Leva o foco a um campo depois da próxima pintura: durante a busca do CEP, o endereço está desabilitado e não recebe foco. */
-  const focar = (campo: keyof DadosCheckout) => setTimeout(() => form.current?.querySelector<HTMLInputElement>(`[name="${campo}"]`)?.focus(), 0);
+  /* Durante a busca, a rua e o bairro ficam desativados e não recebem foco: ele só vai depois que os campos voltam (#119) */
+  useEffect(() => {
+    if (buscandoCep || !depoisDoCep.current) return;
+    form.current?.querySelector<HTMLInputElement>(`[name="${depoisDoCep.current}"]`)?.focus();
+    depoisDoCep.current = null;
+  }, [buscandoCep]);
 
-  /* Busca o endereço do CEP com cep-promise e preenche os campos. */
+  /* Busca o endereço do CEP com cep-promise e preenche os campos. Cidade com um CEP só volta sem rua e sem bairro: fica o que a pessoa
+     digitou, sai o que era do CEP anterior, e o foco vai ao primeiro que faltar (#119) */
   const buscarCep = async (valor: string) => {
     const d = soDigitos(valor);
     if (d === ultimoCep.current) return;
@@ -81,10 +88,15 @@ export default function Checkout() {
     setAvisoCep("");
     try {
       const r = await cep(d);
-      setDados((x) => ({ ...x, rua: r.street || x.rua, bairro: r.neighborhood || x.bairro, cidade: r.city, uf: r.state }));
+      const achado = { rua: r.street?.trim() ?? "", bairro: r.neighborhood?.trim() ?? "" };
+      const rua = achado.rua || (dados.rua === doCep.current.rua ? "" : dados.rua);
+      const bairro = achado.bairro || (dados.bairro === doCep.current.bairro ? "" : dados.bairro);
+      const falta = [!rua.trim() && "a rua", !bairro.trim() && "o bairro"].filter(Boolean).join(" e ");
+      doCep.current = achado;
+      setDados((x) => ({ ...x, rua, bairro, cidade: r.city, uf: r.state }));
       setErros((x) => ({ ...x, cep: undefined, rua: undefined, bairro: undefined, cidade: undefined, uf: undefined }));
-      setAvisoCep(`Endereço encontrado: ${r.city}/${r.state}.`);
-      focar("numero");
+      setAvisoCep(`${achado.rua ? "Endereço encontrado" : "Cidade encontrada"}: ${r.city}/${r.state}.${falta ? ` Preencha ${falta}.` : ""}`);
+      depoisDoCep.current = !rua.trim() ? "rua" : !bairro.trim() ? "bairro" : "numero";
     } catch (e: unknown) {
       const falhas = ((e as { errors?: { message?: string }[] })?.errors ?? []).map((x) => x.message ?? "").join(" ").toLowerCase();
       const naoExiste = /encontrad|inexistente|not found/.test(falhas);
@@ -93,7 +105,7 @@ export default function Checkout() {
         ultimoCep.current = ""; // o serviço falhou: digitar o mesmo CEP busca de novo
         setAvisoCep("Serviço de CEP indisponível agora. Preencha o endereço manualmente.");
       }
-      focar("rua");
+      depoisDoCep.current = "rua";
     } finally {
       setBuscandoCep(false);
     }
@@ -191,7 +203,7 @@ export default function Checkout() {
           <fieldset className="card mb-3"><div className="card-body">
             <legend className="h5">2. Entrega</legend>
             <div className="row g-3">
-              <Campo className="col-md-4" nome="cep" rotulo="CEP" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={dados.cep} onChange={mudar("cep", mascaras.cep)} onBlur={aoSair("cep")} erro={erros.cep} carregando={buscandoCep} ajuda={buscandoCep ? "Buscando endereço…" : avisoCep || "Digite o CEP para preencher o endereço."} />
+              <Campo className="col-md-4" nome="cep" rotulo="CEP" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={dados.cep} onChange={mudar("cep", mascaras.cep)} onBlur={aoSair("cep")} erro={erros.cep} carregando={buscandoCep} ajudaMuda ajuda={buscandoCep ? "Buscando endereço…" : avisoCep || "Digite o CEP para preencher o endereço."} />
               <div className="col-md-8 d-flex align-items-end"><a className="small mb-2" href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noopener">Não sei meu CEP</a></div>
               <Campo className="col-md-9" nome="rua" rotulo="Rua" autoComplete="address-line1" value={dados.rua} onChange={mudar("rua")} onBlur={aoSair("rua")} erro={erros.rua} disabled={buscandoCep} />
               <Campo className="col-md-3" nome="numero" rotulo="Número" autoComplete="address-line2" value={dados.numero} onChange={mudar("numero")} onBlur={aoSair("numero")} erro={erros.numero} />
