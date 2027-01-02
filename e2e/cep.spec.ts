@@ -141,4 +141,24 @@ test("a resposta atrasada não encerra a busca do CEP novo, que ainda leva o foc
   await aviso(page, "Cidade encontrada: Cambira/PR. Preencha a rua e o bairro.");
   await expect(campo(page, "rua")).toBeFocused();
 });
+
+test("apagar um número durante a busca e digitar o mesmo de volta busca de novo", async ({ page }) => {
+  await abrir(page);
+  let soltar: () => void = () => {};
+  const espera = new Promise<void>((pronto) => (soltar = pronto));
+  await page.context().route(/viacep\.com\.br\/ws\/36010000/, async (rota) => {
+    await espera;
+    await rota.fulfill({ json: { cep: "36010000", ...COMPLETO }, headers: { "access-control-allow-origin": "*" } });
+  });
+  await digitarCep(page, "36010000");
+  await expect(campo(page, "rua")).toBeDisabled();
+  await page.keyboard.press("Backspace");
+  await expect(campo(page, "rua")).toBeEnabled();
+  await page.keyboard.press("0");
+  await expect(campo(page, "rua")).toBeDisabled();
+  soltar();
+  await aviso(page, "Endereço encontrado: Juiz de Fora/MG.");
+  await expect(campo(page, "rua")).toHaveValue("Rua Halfeld");
+  await expect(campo(page, "numero")).toBeFocused();
+});
 /* fim de cep.spec.ts */
