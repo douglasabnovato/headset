@@ -9,6 +9,7 @@ import { moedaQueQuebra } from "../../lib/format";
 import { retrato, useCart } from "../../context/CartContext";
 import { useToast } from "../../context/ToastContext";
 import { Carregando } from "../ui";
+import { avisoDoDesejo, ACOES } from "../../lib/avisos";
 
 /* Produto do destaque e a imagem dele: o index.html já pede a imagem, antes do JavaScript (#15). */
 export const DESTAQUE_SLUG = "headset-kitty-quartz-rosa-quartzo";
@@ -35,7 +36,7 @@ export default function Headset({ produto: recebido }: { produto: Produto | null
   /* Adiciona ao carrinho e confirma. */
   const comprar = () => {
     const q = adicionar(retrato(produto));
-    avisar(q ? `${produto.name} no carrinho (${q}).` : "Produto sem estoque.", q ? "sucesso" : "erro");
+    avisar(q ? `${produto.name} no carrinho (${q}).` : "Produto sem estoque.", q ? "sucesso" : "erro", q ? { item: produto.id, acao: ACOES.noCarrinho } : undefined);
   };
 
   const texto = (
@@ -49,7 +50,7 @@ export default function Headset({ produto: recebido }: { produto: Produto | null
       <p className="estoque"><span className={`estoque__bola ${semEstoque ? "estoque__bola--zero" : ""}`} aria-hidden="true" />{semEstoque ? "Sem estoque no momento." : `${produto.stock > 50 ? "50+" : produto.stock} unidades em estoque.`}</p>
       <div className="destaque__acoes">
         <Link className="btn btn-outline-primary" to={`/produto/${produto.slug}`}>Ver detalhes</Link>
-        <button type="button" className="btn btn-outline-primary" aria-pressed={desejo} onClick={() => avisar(alternarDesejo(retrato(produto)) ? "Adicionado à lista de desejos." : "Removido da lista de desejos.", "info")}>
+        <button type="button" className="btn btn-outline-primary" aria-pressed={desejo} onClick={() => avisar(...avisoDoDesejo(alternarDesejo(retrato(produto)), produto.id))}>
           {desejo ? "♥ Na lista de desejos" : "♡ Lista de desejos"}
         </button>
       </div>

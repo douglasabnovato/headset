@@ -23,27 +23,29 @@ async function comQuatro(page: Page, onde: "/carrinho" | "/checkout" | "/desejos
 const linhas = (page: Page) => page.locator(".lista-carrinho__item");
 const botao = (page: Page, href: string, acao = "remover") => linhas(page).filter({ has: page.locator(`a[href="${href}"]`) }).locator(`[data-acao="${acao}"]`);
 
-/* Anota, no relógio da página, quando cada aviso entra e sai. O aviso dura 3,5 s: procurá-lo na tela depois das outras conferências falhava se
+/* Anota, no relógio da página, cada texto que um aviso mostrou e quando o aviso saiu. O aviso dura 3,5 s: procurá-lo na tela depois das outras conferências falhava se
    o teste demorasse mais que isso. Aqui, a demora do teste não muda o resultado */
 async function anotarAvisos(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { __avisos: { texto: string; entrou: number; saiu: number }[] };
+    const caixa = document.querySelector(".avisos")!;
     w.__avisos = [];
-    const abertos = new Map<Node, (typeof w.__avisos)[number]>();
-    new MutationObserver((mudancas) => {
-      for (const { addedNodes, removedNodes } of mudancas) {
-        addedNodes.forEach((no) => abertos.set(no, w.__avisos[w.__avisos.push({ texto: no.textContent ?? "", entrou: performance.now(), saiu: 0 }) - 1]));
-        removedNodes.forEach((no) => { if (abertos.has(no)) abertos.get(no)!.saiu = performance.now(); });
-      }
-    }).observe(document.querySelector(".avisos")!, { childList: true });
+    let abertos = new Map<Element, (typeof w.__avisos)[number]>();
+    new MutationObserver(() => {
+      const agora = performance.now();
+      /* Um aviso escondido por CSS não conta */
+      const tela = new Map([...caixa.children].filter((e) => e.checkVisibility()).map((e) => [e, e.textContent ?? ""]));
+      for (const [e, a] of abertos) if (tela.get(e) !== a.texto) a.saiu = agora;
+      abertos = new Map([...tela].map(([e, texto]) => [e, abertos.get(e)?.texto === texto ? abertos.get(e)! : w.__avisos[w.__avisos.push({ texto, entrou: agora, saiu: 0 }) - 1]]));
+    }).observe(caixa, { childList: true, characterData: true, subtree: true });
   });
   return () => page.evaluate(() => (window as unknown as { __avisos: { texto: string; entrou: number; saiu: number }[] }).__avisos);
 }
 
 for (const [onde, titulo, aviso] of [
-  ["/carrinho", "Seu carrinho está vazio", /removido do carrinho/],
-  ["/checkout", "Seu carrinho está vazio", /removido do carrinho/],
-  ["/desejos", "Sua lista de desejos está vazia", /Removido da lista de desejos/],
+  ["/carrinho", "Seu carrinho está vazio", /removidos? do carrinho/],
+  ["/checkout", "Seu carrinho está vazio", /removidos? do carrinho/],
+  ["/desejos", "Sua lista de desejos está vazia", /[Rr]emovidos? da lista de desejos/],
 ] as const) {
   test(`em ${onde}, Remover leva o foco ao vizinho e, no fim, ao título da tela vazia (#105)`, async ({ page }) => {
     if (onde === "/checkout") await comoCliente(page);
@@ -57,16 +59,93 @@ for (const [onde, titulo, aviso] of [
       await expect(linhas(page).locator(`a[href="${sai}"]`)).toHaveCount(0);
       await expect(botao(page, fica)).toBeFocused();
       removidos += 1;
-      await expect.poll(async () => (await avisos()).filter((x) => aviso.test(x.texto)).length, "um aviso por item removido").toBe(removidos);
+      await expect.poll(async () => (await avisos()).filter((x) => aviso.test(x.texto)).length, "cada remoção muda o aviso").toBeGreaterThanOrEqual(removidos);
     }
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: titulo })).toBeFocused();
-    /* O último aviso fica o tempo de ser lido. O primeiro pode sair antes: cabem três na tela, e o quarto toma o lugar dele */
+    /* O último aviso fica o tempo de ser lido */
     await expect.poll(async () => (await avisos()).at(-1)!.saiu).toBeGreaterThan(0);
     const ultimo = (await avisos()).at(-1)!;
     expect(ultimo.saiu - ultimo.entrou).toBeGreaterThan(3_000);
   });
 }
+
+/* Os quatro cliques saem da própria página, um por quadro: a demora da máquina não entra na conta */
+for (const largura of [375, 1280])
+  test(`quatro ações seguidas viram um aviso só, com a conta, a ${largura} px`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: 800 });
+    const quatro = (alvo: string, primeiro: boolean) =>
+      page.evaluate(async ([alvo, primeiro]) => {
+        const quadro = () => new Promise((f) => requestAnimationFrame(() => setTimeout(f)));
+        for (let i = 0; i < 4; i++) {
+          document.querySelectorAll<HTMLElement>(alvo as string)[primeiro ? 0 : i].click();
+          await quadro();
+        }
+        return [...document.querySelectorAll(".aviso")].filter((a) => a.checkVisibility()).map((a) => a.lastChild!.textContent);
+      }, [alvo, primeiro] as const);
+    for (const [pagina, alvo, texto] of [
+      ["/", ".produto-card__adicionar", "4 produtos adicionados ao carrinho."],
+      ["/carrinho", '[data-acao="remover"]', "4 produtos removidos do carrinho."],
+      ["/", ".produto-card__desejo", "4 produtos adicionados à lista de desejos."],
+      ["/desejos", '[data-acao="remover"]', "4 produtos removidos da lista de desejos."],
+    ]) {
+      await page.goto(pagina);
+      await expect(page.locator(alvo).nth(3)).toBeVisible();
+      expect(await quatro(alvo, pagina !== "/"), pagina).toEqual([texto]);
+    }
+  });
+
+/* O que o último aviso diz tem de bater com o que ficou guardado: a ação contrária não pode deixar na tela um aviso que já é mentira (#139) */
+test.describe("no celular, o último aviso diz o estado final (#139)", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  const guardados = (page: Page, chave: string) => page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? "[]").length as number, chave);
+  /* Clica no mesmo botão, um clique por quadro, e espera todos os avisos saírem. Devolve os textos, na ordem em que apareceram */
+  const avisosDe = async (page: Page, acao: () => Promise<void>) => {
+    const avisos = await anotarAvisos(page);
+    await acao();
+    await expect.poll(async () => { const a = await avisos(); return a.length > 0 && a.every((x) => x.saiu > 0); }, { timeout: 20_000 }).toBe(true);
+    return (await avisos()).map((a) => a.texto.slice(1));
+  };
+  const clicar = (page: Page, alvo: string, vezes: number) =>
+    page.evaluate(async ([alvo, vezes]) => {
+      for (let i = 0; i < (vezes as number); i++) {
+        document.querySelector<HTMLElement>(alvo as string)!.click();
+        await new Promise((f) => requestAnimationFrame(() => setTimeout(f)));
+      }
+    }, [alvo, vezes] as const);
+
+  for (const [toques, final, quantos] of [[2, "Removido da lista de desejos.", 0], [3, "Adicionado à lista de desejos.", 1]] as const)
+    test(`${toques} toques no coração do mesmo produto`, async ({ page }) => {
+      await page.goto("/");
+      const coracao = page.locator(".produto-card__desejo").first();
+      await expect(coracao).toBeVisible();
+      const textos = await avisosDe(page, () => clicar(page, ".produto-card__desejo", toques));
+      expect(textos.at(-1)).toBe(final);
+      await expect(coracao).toHaveAttribute("aria-pressed", String(quantos === 1));
+      expect(await guardados(page, "headset:desejos")).toBe(quantos);
+    });
+
+  test("pôr no carrinho e tirar em seguida", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".produto-card__adicionar").first()).toBeVisible();
+    const textos = await avisosDe(page, async () => {
+      await clicar(page, ".produto-card__adicionar", 1);
+      /* Pelo link, sem recarregar: o aviso de antes continua na página */
+      await clicar(page, 'a[href="/carrinho"]', 1);
+      await expect(page.locator('[data-acao="remover"]')).toHaveCount(1);
+      await clicar(page, '[data-acao="remover"]', 1);
+    });
+    expect(textos.at(-1)).toMatch(/ removido do carrinho\.$/);
+    expect(await guardados(page, "headset:carrinho")).toBe(0);
+  });
+
+  test("quatro remoções seguidas", async ({ page }) => {
+    await comQuatro(page, "/carrinho");
+    const textos = await avisosDe(page, () => clicar(page, '[data-acao="remover"]', 4));
+    expect(textos.at(-1)).toBe("4 produtos removidos do carrinho.");
+    expect(await guardados(page, "headset:carrinho")).toBe(0);
+  });
+});
 
 test("em /desejos, Mover leva o foco ao Mover do vizinho; se ele está esgotado, ao Remover (#105)", async ({ page }) => {
   /* O terceiro da lista volta esgotado da conferência de preços. A resposta é toda do teste, sem passar pela API */
@@ -272,7 +351,7 @@ for (const largura of [320, 375]) for (const altura of [568, 812]) {
         await expect(remover).toHaveCount(sobram);
         await expect(aviso).toHaveCount(1);
         await expect(aviso).toHaveAttribute("role", "status");
-        await expect(aviso).toContainText("removido do carrinho");
+        await expect(aviso).toContainText(/removidos? do carrinho/);
         await livre(`${bloco}, item ${qual + 1} de ${itens}, sobram ${sobram}`);
       }
     }
