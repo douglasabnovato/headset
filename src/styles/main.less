@@ -428,6 +428,8 @@ fieldset.card legend { float: none; width: auto; }
 .vazio { text-align: center; padding: 3rem 1rem; .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; } &__icone { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; } }
 /* Os dois textos na mesma célula: a largura é a do maior, e o botão não empurra o vizinho. Vem depois do .vazio, que tem a mesma força */
 .btn.tentar-de-novo { display: inline-grid; place-items: center; min-height: 44px; > span { grid-area: 1 / 1; } > [aria-hidden="true"] { visibility: hidden; } &[aria-disabled="true"] { cursor: progress; } }
+/* Na linha toda e depois do botão vizinho, como o "Ver catálogo" (#115) */
+.tentar-de-novo__aviso { order: 1; width: 100%; margin: 0.5rem 0 0; }
 .avisos {
   position: fixed;
   right: 1rem;

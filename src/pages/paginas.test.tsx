@@ -233,6 +233,26 @@ describe("pedido que não carrega (#75)", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: titulo })));
   });
 
+  /* O clique cai entre a tela mudar e os efeitos do React rodarem: é o que acontece num aparelho lento (#115) */
+  it("clicar de novo no instante em que a tentativa falha não perde o foco", async () => {
+    abrir();
+    const botao = await screen.findByRole("button", { name: "Tentar de novo" });
+    botao.focus();
+    const falhou = new Promise<void>((pronto) => {
+      const olho = new MutationObserver(() => {
+        if (botao.getAttribute("aria-disabled") !== "false") return;
+        olho.disconnect();
+        rotas["/api/orders/1"] = () => json({ order: pedido });
+        botao.click();
+        pronto();
+      });
+      fireEvent.click(botao);
+      olho.observe(botao, { attributes: true });
+    });
+    await waitFor(() => falhou);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Pedido #1" })));
+  });
+
   it("quem saiu do botão enquanto carregava não perde o lugar", async () => {
     abrir();
     fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
