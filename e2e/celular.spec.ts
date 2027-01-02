@@ -741,6 +741,8 @@ test("a página nova já começa no topo, sem rolar até lá", async ({ page }) 
   await page.waitForURL(/produto/);
   await expect(page.locator(".display-6")).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  /* Ouve mais um pouco: uma rolagem logo depois do topo também conta (R19 de QA do #107) */
+  await page.waitForTimeout(500);
   const noCaminho = await page.evaluate(() => (window as unknown as { paradas: number[] }).paradas.filter((y) => y > 0));
   expect(noCaminho, "posições entre o ponto de saída e o topo").toEqual([]);
 });
