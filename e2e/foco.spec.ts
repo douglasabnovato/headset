@@ -23,6 +23,23 @@ async function comQuatro(page: Page, onde: "/carrinho" | "/checkout" | "/desejos
 const linhas = (page: Page) => page.locator(".lista-carrinho__item");
 const botao = (page: Page, href: string, acao = "remover") => linhas(page).filter({ has: page.locator(`a[href="${href}"]`) }).locator(`[data-acao="${acao}"]`);
 
+/* Anota, no relógio da página, quando cada aviso entra e sai. O aviso dura 3,5 s: procurá-lo na tela depois das outras conferências falhava se
+   o teste demorasse mais que isso. Aqui, a demora do teste não muda o resultado */
+async function anotarAvisos(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __avisos: { texto: string; entrou: number; saiu: number }[] };
+    w.__avisos = [];
+    const abertos = new Map<Node, (typeof w.__avisos)[number]>();
+    new MutationObserver((mudancas) => {
+      for (const { addedNodes, removedNodes } of mudancas) {
+        addedNodes.forEach((no) => abertos.set(no, w.__avisos[w.__avisos.push({ texto: no.textContent ?? "", entrou: performance.now(), saiu: 0 }) - 1]));
+        removedNodes.forEach((no) => { if (abertos.has(no)) abertos.get(no)!.saiu = performance.now(); });
+      }
+    }).observe(document.querySelector(".avisos")!, { childList: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { __avisos: { texto: string; entrou: number; saiu: number }[] }).__avisos);
+}
+
 for (const [onde, titulo, aviso] of [
   ["/carrinho", "Seu carrinho está vazio", /removido do carrinho/],
   ["/checkout", "Seu carrinho está vazio", /removido do carrinho/],
@@ -31,16 +48,23 @@ for (const [onde, titulo, aviso] of [
   test(`em ${onde}, Remover leva o foco ao vizinho e, no fim, ao título da tela vazia (#105)`, async ({ page }) => {
     if (onde === "/checkout") await comoCliente(page);
     const [a, b, c, d] = await comQuatro(page, onde);
+    const avisos = await anotarAvisos(page);
+    let removidos = 0;
     /* O do meio, o primeiro, o último e o único */
     for (const [sai, fica] of [[b, c], [a, c], [d, c]]) {
       await botao(page, sai).focus();
       await page.keyboard.press("Enter");
       await expect(linhas(page).locator(`a[href="${sai}"]`)).toHaveCount(0);
       await expect(botao(page, fica)).toBeFocused();
-      await expect(page.locator(".avisos").getByText(aviso).first()).toBeVisible();
+      removidos += 1;
+      await expect.poll(async () => (await avisos()).filter((x) => aviso.test(x.texto)).length, "um aviso por item removido").toBe(removidos);
     }
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: titulo })).toBeFocused();
+    /* O último aviso fica o tempo de ser lido. O primeiro pode sair antes: cabem três na tela, e o quarto toma o lugar dele */
+    await expect.poll(async () => (await avisos()).at(-1)!.saiu).toBeGreaterThan(0);
+    const ultimo = (await avisos()).at(-1)!;
+    expect(ultimo.saiu - ultimo.entrou).toBeGreaterThan(3_000);
   });
 }
 
