@@ -2,7 +2,7 @@
  * App.tsx · Rotas da loja (carregadas sob demanda), provedores de sessão,
  * carrinho e avisos, e o layout com "pular para o conteúdo".
  */
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
@@ -11,6 +11,7 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 import { Carregando, Protegida, Vazio } from "./components/ui";
 import Home from "./pages/Home";
+import { soltarLetra } from "./lib/trocarLetra";
 
 const Produto = lazy(() => import("./pages/Produto"));
 const Carrinho = lazy(() => import("./pages/Carrinho"));
@@ -31,6 +32,8 @@ function AoTrocarDePagina() {
     window.scrollTo({ top: 0, behavior: "instant" });
     document.getElementById("conteudo")?.focus({ preventScroll: true });
   }, [pathname]);
+  /* Antes de a página nova ser desenhada, para ela não abrir com um salto (#122) */
+  useLayoutEffect(soltarLetra, [pathname]);
   return null;
 }
 

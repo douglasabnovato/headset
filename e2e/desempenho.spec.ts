@@ -153,46 +153,76 @@ for (const tamanho of [100, 200]) {
 }
 
 /* A Poppins chega depois do destaque e tem outra largura: a cada troca, uma palavra podia mudar de linha e levar o catálogo junto (#116).
-   A letra aumenta pela configuração do navegador, como faz quem precisa dela. A reserva mais estreita e a mais larga imitam aparelhos com
-   outras letras instaladas: no Linux da CI, a mesma tela quebrava em outro ponto (#122, #129) */
-for (const [tamanho, reserva] of [[100, 1], [125, 1], [150, 1], [200, 1], [100, 0.96], [150, 0.96], [150, 1.04], [200, 1.04]]) {
-  test(`com a letra a ${tamanho}% e a reserva a ${reserva * 100}%, o catálogo não sai do lugar quando a letra da loja chega (#122)`, async ({ page }) => {
-    test.setTimeout(90_000);
-    const navegador = await page.context().newCDPSession(page);
-    await navegador.send("Page.setFontSizes", { fontSizes: { standard: (16 * tamanho) / 100, fixed: Math.round((13 * tamanho) / 100) } });
-    let trocadas = 0;
-    await page.route("**/*.css", async (rota) => {
-      const resposta = await rota.fetch();
-      const css = (await resposta.text()).replace(/size-adjust:\s*([\d.]+)%/g, (_, n) => {
-        trocadas += 1;
-        return `size-adjust:${Number(n) * reserva}%`;
-      });
-      return rota.fulfill({ response: resposta, body: css });
-    });
-    let liberar: () => void = () => {};
-    let espera = Promise.resolve();
-    await page.route("**/*.woff2", async (rota) => {
-      await espera;
-      return rota.continue();
-    });
-    const catalogo = page.getByRole("heading", { name: "Headphones", exact: true });
-    const lugar = () => catalogo.evaluate((titulo) => titulo.getBoundingClientRect().top + window.scrollY);
-    for (const largura of [320, 360, 375, 414, 600, 768, 1024, 1280]) {
+   A letra aumenta pela configuração do navegador, como faz quem precisa dela. Cada aparelho tem outras letras instaladas, e a tela quebra em
+   outro ponto (#122, #129): sem a Segoe UI, o Windows fica como o Linux da CI; 8% mais estreita, dá os saltos que só a CI mostrava; sem
+   nenhuma conhecida, fica como deve ser no Android */
+const APARELHOS = {
+  "com as letras desta máquina": { some: null, largura: 1 },
+  "sem a Segoe UI e com a reserva 8% mais estreita": { some: /local\("?Segoe UI[^)]*\)/g, largura: 0.92 },
+  "sem a Segoe UI e com a reserva 4% mais larga": { some: /local\("?Segoe UI[^)]*\)/g, largura: 1.04 },
+  "sem nenhuma letra conhecida": { some: /local\([^)]*\)/g, largura: 1 },
+};
+
+/* Aumenta a letra, muda a reserva no CSS servido e segura a Poppins até o teste mandar */
+async function prepararLetra(page: Page, tamanho: number, aparelho: keyof typeof APARELHOS) {
+  const { some, largura } = APARELHOS[aparelho];
+  const navegador = await page.context().newCDPSession(page);
+  await navegador.send("Page.setFontSizes", { fontSizes: { standard: (16 * tamanho) / 100, fixed: Math.round((13 * tamanho) / 100) } });
+  let trocadas = 0;
+  await page.route("**/*.css", async (rota) => {
+    const resposta = await rota.fetch();
+    let css = (await resposta.text()).replace(/size-adjust:\s*([\d.]+)%/g, (_, n) => `size-adjust:${Number(n) * largura}%`);
+    if (some) css = css.replace(some, () => ((trocadas += 1), 'local("Letra que não existe")'));
+    return rota.fulfill({ response: resposta, body: css });
+  });
+  let liberar: () => void = () => {};
+  let espera = Promise.resolve();
+  await page.route("**/*.woff2", async (rota) => {
+    await espera;
+    return rota.continue();
+  });
+  const lugar = () => page.locator("#catalogo-titulo").evaluate((titulo) => titulo.getBoundingClientRect().top + window.scrollY);
+  return {
+    trocou: () => !some || trocadas > 0,
+    /* Abre o início sem a Poppins e devolve quanto o catálogo anda quando ela chega */
+    async salto(janela: number) {
       espera = new Promise((pronto) => (liberar = pronto));
-      await page.setViewportSize({ width: largura, height: 812 });
+      await page.setViewportSize({ width: janela, height: 812 });
       await page.goto("/");
       await expect(page.locator("#destaque-titulo")).toBeVisible();
       const antes = await lugar();
       liberar();
       await letraPronta(page);
-      expect(Math.abs((await lugar()) - antes), `a ${largura} px, o catálogo sai do lugar`).toBeLessThanOrEqual(8);
-    }
-    expect(trocadas, "a reserva foi trocada").toBeGreaterThan(0);
-    /* Em outra largura, o ajuste não vale mais */
-    await page.setViewportSize({ width: 700, height: 812 });
-    await expect.poll(() => page.evaluate(() => document.documentElement.style.cssText)).not.toMatch(/--(espaco|altura)-/);
-  });
+      return Math.abs((await lugar()) - antes);
+    },
+  };
 }
+
+for (const aparelho of Object.keys(APARELHOS) as (keyof typeof APARELHOS)[])
+  for (const tamanho of [100, 125, 150, 200])
+    test(`com a letra a ${tamanho}%, ${aparelho}, o catálogo não sai do lugar quando a letra da loja chega (#122)`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const letra = await prepararLetra(page, tamanho, aparelho);
+      for (const largura of [320, 350, 360, 375, 414, 600, 768, 1024, 1280])
+        expect(await letra.salto(largura), `a ${largura} px, o catálogo sai do lugar`).toBeLessThanOrEqual(8);
+      expect(letra.trocou(), "a reserva foi trocada").toBe(true);
+      /* Em outra largura, o ajuste não vale mais */
+      await page.setViewportSize({ width: 700, height: 812 });
+      await expect.poll(() => page.evaluate(() => [document.documentElement.style.cssText, document.documentElement.dataset.manter].join())).not.toMatch(/--(espaco|altura)-|topo|destaque/);
+    });
+
+test("quando nenhum ajuste serve, o destaque fica com a letra do aparelho até a pessoa trocar de página (#122)", async ({ page }) => {
+  const letra = await prepararLetra(page, 100, "sem nenhuma letra conhecida");
+  const usada = (alvo: string) => page.locator(alvo).evaluate((e) => getComputedStyle(e).fontFamily.split(",")[0].replace(/"/g, ""));
+  expect(await letra.salto(375)).toBeLessThanOrEqual(1);
+  expect([await usada("#destaque-titulo"), await usada("#catalogo-titulo"), await usada(".topo")]).toEqual(["Reserva Segoe", "Poppins", "Poppins"]);
+  await page.locator(".produto-card a").first().click();
+  await expect(page).toHaveURL(/\/produto\//);
+  await expect(page.locator("#destaque-titulo")).toHaveCount(0); // enquanto o produto carrega, o início continua na tela
+  await page.goBack();
+  await expect(page.locator("#destaque-titulo")).toBeVisible();
+  expect(await usada("#destaque-titulo")).toBe("Poppins");
+});
 
 /* A letra da loja (#103): vem do mesmo endereço, nos 4 pesos, e só depois do load, para não disputar a rede com a primeira tela */
 test("a Poppins vem da própria loja, nos 4 pesos e depois do load", async ({ page, baseURL }) => {

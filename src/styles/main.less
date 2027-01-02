@@ -207,7 +207,7 @@ body {
 /* No cabeçalho também: a 375 px, com a letra maior, a marca crescia e o botão do menu descia de linha, com a página toda atrás. A troca
    das letras, sem salto, é feita em lib/trocarLetra.ts (#122) */
 .topo, .destaque { font-family: "Reserva Segoe", "Reserva Arial", system-ui, sans-serif; }
-[data-letra="pronta"] { .topo, .destaque { font-family: "Poppins", "Reserva Segoe", "Reserva Arial", system-ui, sans-serif; } }
+[data-letra="pronta"]:not([data-manter~="topo"]) .topo, [data-letra="pronta"]:not([data-manter~="destaque"]) .destaque { font-family: "Poppins", "Reserva Segoe", "Reserva Arial", system-ui, sans-serif; }
 .topo { --espaco: var(--espaco-topo, 0em); min-height: var(--altura-topo, 0); }
 .destaque { --espaco: var(--espaco-destaque, 0em); min-height: var(--altura-destaque, 0); }
 /* Dentro da marca não: o nome da loja herda o espaço dela */
