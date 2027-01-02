@@ -1,11 +1,16 @@
 /* Falhas tratadas: na vitrine, carregamento, erro de rede com nova tentativa e lista vazia; no pedido, a falha de rede */
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { letraPronta } from "./letra";
 import { comoAdmin } from "./sessao";
 
 /* Só a listagem do catálogo (/api/products e /api/products?...), não o produto do destaque (/api/products/<slug>) */
 const LISTAGEM = /\/api\/products(\?.*)?$/;
+
+/* A linha da nova tentativa que também falhou, dentro do aviso que o leitor de tela acompanha (#115) */
+const DE_NOVO = "Tentamos de novo e ainda não deu. Espere um pouco antes de tentar outra vez.";
+const MAIS_DUAS = "Tentamos mais 2 vezes e ainda não deu. Espere um pouco antes de tentar outra vez.";
+const repetida = (page: Page) => page.locator("[role=status], [role=alert]").locator("p", { hasText: "ainda não deu" });
 
 test.beforeEach(async ({ context }) => {
   await context.route(/^https?:\/\/(?!localhost)/, (rota) => rota.abort());
@@ -80,7 +85,12 @@ test("o produto que não existe não oferece Tentar de novo, nem depois de uma f
   await page.route(api, (rota) => rota.abort("connectionrefused"));
   await page.reload();
   await expect(page.getByRole("heading", { name: "Não foi possível carregar o produto" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ver catálogo" })).toBeVisible();
+  const catalogo = page.getByRole("link", { name: "Ver catálogo" });
+  await expect(catalogo).toBeVisible();
+  /* A linha da segunda falha vem depois dos dois botões, e não entre eles (#115) */
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(repetida(page)).toHaveText(DE_NOVO);
+  expect((await repetida(page).boundingBox())!.y).toBeGreaterThan((await catalogo.boundingBox())!.y);
   await page.unroute(api);
   await page.getByRole("button", { name: "Tentar de novo" }).click();
   await expect(page.getByRole("heading", { name: "Produto não encontrado" })).toBeFocused();
@@ -129,7 +139,8 @@ for (const [caminho, rotaApi, titulo, json] of [
     for (const b of await page.locator(".vazio .btn").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     for (let i = 0; i < 20 && !(await botao.evaluate((b) => b === document.activeElement)); i += 1) await page.keyboard.press("Tab");
 
-    for (const ultima of [false, true]) {
+    for (const aviso of [DE_NOVO, MAIS_DUAS, null]) {
+      const ultima = !aviso;
       espera = new Promise((resolve) => (liberar = resolve));
       falhar = !ultima;
       await page.keyboard.press("Enter");
@@ -142,7 +153,9 @@ for (const [caminho, rotaApi, titulo, json] of [
       if (ultima) break;
       await expect(botao).toHaveAccessibleName("Tentar de novo");
       await expect(botao).toBeFocused();
+      await expect(repetida(page)).toHaveText(aviso);
     }
+    await expect(repetida(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: titulo })).toBeFocused();
   });
 }
@@ -177,7 +190,8 @@ for (const [caminho, rotaApi, titulo] of [
     const parado = (await botao.boundingBox())!;
     expect(parado.height).toBeGreaterThanOrEqual(44);
 
-    for (const ultima of [false, true]) {
+    for (const aviso of [DE_NOVO, MAIS_DUAS, null]) {
+      const ultima = !aviso;
       espera = new Promise((resolve) => (liberar = resolve));
       falhar = !ultima;
       await page.keyboard.press("Enter");
@@ -192,7 +206,9 @@ for (const [caminho, rotaApi, titulo] of [
       if (ultima) break;
       await expect(botao).toHaveAccessibleName("Tentar de novo");
       await expect(botao).toBeFocused();
+      await expect(repetida(page)).toHaveText(aviso);
     }
+    await expect(repetida(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeFocused();
     await expect(botao).toHaveCount(0);
   });
@@ -275,5 +291,50 @@ test("no admin, a busca que falha não deixa a lista anterior embaixo do erro, a
   liberar();
   await expect(tabela).toContainText(/kitty/i);
   await expect(page.getByRole("heading", { name: "Produtos", exact: true })).toBeFocused();
+});
+
+test("depois que os dados chegam, a próxima falha começa a contar do zero (#115)", async ({ page }) => {
+  let falhar = true;
+  await page.route("**/api/cart/quote", (rota) => (falhar ? rota.abort("connectionrefused") : rota.continue()));
+  await page.goto("/");
+  await page.locator(".produto-card button.btn-primary:not([disabled])").first().click();
+  await page.goto("/carrinho");
+  const botao = page.locator("#conteudo").getByRole("button", { name: "Tentar de novo" });
+  await botao.click();
+  await expect(repetida(page)).toHaveText(DE_NOVO);
+  falhar = false;
+  await botao.click();
+  await expect(repetida(page)).toHaveCount(0);
+  falhar = true;
+  await page.getByRole("button", { name: /Aumentar quantidade/ }).first().click();
+  await expect(botao).toBeVisible();
+  await expect(repetida(page)).toHaveCount(0);
+  /* Mudar a quantidade também busca de novo, mas não é a pessoa tentando: não conta */
+  await Promise.all([page.waitForEvent("requestfailed", (r) => r.url().includes("/api/cart/quote")), page.getByRole("button", { name: /Diminuir quantidade/ }).first().click()]);
+  await expect(repetida(page)).toHaveCount(0);
+  await botao.click();
+  await expect(repetida(page)).toHaveText(DE_NOVO);
+});
+
+test("trocar o filtro durante a tentativa não conta no filtro novo (#115)", async ({ page }) => {
+  let liberar: () => void = () => {};
+  let espera = Promise.resolve();
+  await page.route(LISTAGEM, async (rota) => {
+    await espera;
+    return rota.abort("connectionrefused");
+  });
+  await page.goto("/");
+  const botao = page.locator("#conteudo").getByRole("button", { name: "Tentar de novo" });
+  await expect(botao).toBeVisible();
+  espera = new Promise((pronto) => (liberar = pronto));
+  await botao.click();
+  await expect(page.locator("#conteudo").getByRole("button", { name: "Carregando…" })).toBeVisible();
+  await page.getByLabel("Tipo").selectOption({ index: 1 });
+  await expect(page).toHaveURL(/type=/);
+  liberar();
+  await expect(botao).toBeVisible();
+  await expect(repetida(page)).toHaveCount(0);
+  await botao.click();
+  await expect(repetida(page)).toHaveText(DE_NOVO);
 });
 /* fim de falhas.spec.ts */

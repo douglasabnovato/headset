@@ -30,13 +30,18 @@ export function Vazio({ titulo, texto, acao, tituloRef }: { titulo: string; text
 
 /* Enquanto tenta, o botão fica na tela com aria-disabled: o atributo disabled tiraria o foco dele, e a cor
    de desativado deixaria o "Carregando…" difícil de ler (#78). Os dois textos ocupam o mesmo lugar, e só um aparece
-   e é lido: a largura é a do maior, com qualquer fonte ou tamanho de letra (#84). */
-export function TentarDeNovo({ tentando, tentar, botao, cor = "btn-primary" }: Pick<ReturnType<typeof useNovaTentativa>, "tentando" | "tentar" | "botao"> & { cor?: string }) {
+   e é lido: a largura é a do maior, com qualquer fonte ou tamanho de letra (#84).
+   Se a nova tentativa também falha, uma linha diz isso e muda a cada vez, para o leitor de tela ler de novo. As telas põem o
+   botão dentro de um aviso (role status ou alert) que já está na tela (#115). */
+export function TentarDeNovo({ tentando, tentar, botao, repetidas, cor = "btn-primary" }: Pick<ReturnType<typeof useNovaTentativa>, "tentando" | "tentar" | "botao" | "repetidas"> & { cor?: string }) {
   return (
-    <button type="button" ref={botao} className={`btn ${cor} tentar-de-novo`} aria-disabled={tentando} onClick={tentar}>
-      <span aria-hidden={tentando}>Tentar de novo</span>
-      <span aria-hidden={!tentando}><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Carregando…</span>
-    </button>
+    <>
+      <button type="button" ref={botao} className={`btn ${cor} tentar-de-novo`} aria-disabled={tentando} onClick={tentar}>
+        <span aria-hidden={tentando}>Tentar de novo</span>
+        <span aria-hidden={!tentando}><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Carregando…</span>
+      </button>
+      {repetidas > 0 && <p className="tentar-de-novo__aviso small">{repetidas === 1 ? "Tentamos de novo" : `Tentamos mais ${repetidas} vezes`} e ainda não deu. Espere um pouco antes de tentar outra vez.</p>}
+    </>
   );
 }
 
