@@ -214,8 +214,10 @@ export default function Checkout() {
           <fieldset className="card mb-3"><div className="card-body">
             <legend className="h5">2. Entrega</legend>
             <div className="row g-3">
-              <Campo className="col-md-4" nome="cep" rotulo="CEP" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={dados.cep} onChange={mudar("cep", mascaras.cep)} onBlur={aoSair("cep")} erro={erros.cep} carregando={buscandoCep} ajudaMuda ajuda={buscandoCep ? "Buscando endereço…" : avisoCep || "Digite o CEP para preencher o endereço."} />
+              <Campo className="col-md-4" nome="cep" rotulo="CEP" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={dados.cep} onChange={mudar("cep", mascaras.cep)} onBlur={aoSair("cep")} erro={erros.cep} carregando={buscandoCep} aviso="aviso-cep" />
               <div className="col-md-8 d-flex align-items-end"><a className="small mb-2" href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noopener">Não sei meu CEP</a></div>
+              {/* Na linha toda: na largura do campo, o aviso quebrava em três (#124) */}
+              <p id="aviso-cep" className="col-12 form-text mt-1 mb-0" role="status">{!erros.cep && (buscandoCep ? "Buscando endereço…" : avisoCep || "Digite o CEP para preencher o endereço.")}</p>
               <Campo className="col-md-9" nome="rua" rotulo="Rua" autoComplete="address-line1" value={dados.rua} onChange={mudar("rua")} onBlur={aoSair("rua")} erro={erros.rua} disabled={buscandoCep} />
               <Campo className="col-md-3" nome="numero" rotulo="Número" autoComplete="address-line2" value={dados.numero} onChange={mudar("numero")} onBlur={aoSair("numero")} erro={erros.numero} />
               <Campo className="col-md-5" nome="bairro" rotulo="Bairro" value={dados.bairro} onChange={mudar("bairro")} onBlur={aoSair("bairro")} erro={erros.bairro} disabled={buscandoCep} />
