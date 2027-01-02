@@ -46,6 +46,8 @@ test("mostra a mensagem de vazio quando o catálogo não tem produtos", async ({
   );
   await page.goto("/");
   await expect(page.getByText("Nenhum headphone encontrado")).toBeVisible();
+  await expect(page.getByText("A loja ainda não tem produtos.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ir à primeira página" })).toHaveCount(0);
   await expect(page.locator(".produto-card")).toHaveCount(0);
   await expect(page.getByText("0 produtos encontrados")).toBeAttached();
 });

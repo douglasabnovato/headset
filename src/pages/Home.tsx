@@ -93,7 +93,7 @@ export default function Home() {
         <p className="visually-hidden" role="status">{dados && !falha ? `${dados.total} ${dados.total === 1 ? "produto encontrado" : "produtos encontrados"}` : ""}</p>
         {carregando && !dados && !falha && <Carregando texto="Carregando headphones…" />}
         {falha && <Vazio titulo="Não foi possível carregar o catálogo" texto={falha.message} acao={<TentarDeNovo {...tentativa} />} />}
-        {dados && !falha && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto={filtrando ? "Tente outra palavra ou remova algum filtro." : "Esta página do catálogo não existe."} acao={<button className="btn btn-primary" onClick={limpar}>{filtrando ? "Limpar filtros" : "Ir à primeira página"}</button>} />}
+        {dados && !falha && dados.items.length === 0 && <Vazio titulo={dados.total > 0 ? "Esta página não existe" : "Nenhum headphone encontrado"} texto={dados.total > 0 ? "O catálogo tem menos páginas." : filtrando ? "Tente outra palavra ou remova algum filtro." : "A loja ainda não tem produtos."} acao={(filtrando || dados.total > 0) && <button className="btn btn-primary" onClick={limpar}>{filtrando ? "Limpar filtros" : "Ir à primeira página"}</button>} />}
         {dados && !falha && dados.items.length > 0 && (
           <div className="vitrine-lista">
             <p className="text-body-secondary small">{dados.total} {dados.total === 1 ? "produto" : "produtos"}</p>

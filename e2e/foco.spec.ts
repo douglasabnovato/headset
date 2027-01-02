@@ -202,9 +202,12 @@ test("no catálogo, Limpar filtros só aparece com filtro, e limpa também a pá
   await expect(page).toHaveURL(/\/$/);
   await expect(limpar).toHaveCount(0);
   await expect(page.locator("#destaque-titulo")).toBeVisible();
+  /* Com filtro e sem resultado, o título continua a falar da busca */
+  await page.goto("/?q=nao-existe");
+  await expect(page.getByRole("heading", { name: "Nenhum headphone encontrado" })).toBeVisible();
   /* Um endereço antigo, de uma página que não existe mais */
   await page.goto("/?page=99");
-  await expect(page.getByText("Esta página do catálogo não existe.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Esta página não existe" })).toBeVisible();
   await expect(limpar).toHaveCount(0);
   await page.getByRole("button", { name: "Ir à primeira página" }).click();
   await expect(page).toHaveURL(/\/$/);

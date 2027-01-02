@@ -3,6 +3,7 @@
  * chamado.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { letraPronta } from "./letra";
 import { comoCliente } from "./sessao";
 
 type Endereco = { logradouro: string; bairro: string; localidade: string; uf: string };
@@ -160,5 +161,20 @@ test("apagar um número durante a busca e digitar o mesmo de volta busca de novo
   await aviso(page, "Endereço encontrado: Juiz de Fora/MG.");
   await expect(campo(page, "rua")).toHaveValue("Rua Halfeld");
   await expect(campo(page, "numero")).toBeFocused();
+});
+
+test("o aviso do CEP ocupa a linha toda, sem rolar de lado, e continua ligado ao campo (#124)", async ({ page }) => {
+  await abrir(page);
+  await digitarCep(page, "86890000");
+  await aviso(page, "Cidade encontrada: Cambira/PR. Preencha a rua e o bairro.");
+  await expect(campo(page, "cep")).toHaveAccessibleDescription("Cidade encontrada: Cambira/PR. Preencha a rua e o bairro.");
+  await letraPronta(page);
+  const texto = page.locator("#aviso-cep");
+  for (const largura of [320, 375, 768, 1280]) {
+    await page.setViewportSize({ width: largura, height: 800 });
+    const linhas = await texto.evaluate((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)));
+    expect(linhas, `linhas a ${largura} px`).toBeLessThanOrEqual(largura < 768 ? 2 : 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `rolagem a ${largura} px`).toBe(true);
+  }
 });
 /* fim de cep.spec.ts */
