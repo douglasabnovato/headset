@@ -14,26 +14,21 @@ import { Carregando } from "../ui";
 export const DESTAQUE_SLUG = "headset-kitty-quartz-rosa-quartzo";
 export const DESTAQUE_IMAGEM = "/produtos/kitty-quartz.png";
 
+/* Ocupa o lugar do produto até ele chegar: o texto fica invisível, e só o tamanho dele conta (#116) */
+const MOLDE: Pick<Produto, "id" | "slug" | "name" | "color" | "imageUrl" | "priceCents" | "compareAtCents" | "stock"> = {
+  id: 0, slug: DESTAQUE_SLUG, name: "Headset Kitty Quartz", color: "Rosa quartzo", imageUrl: DESTAQUE_IMAGEM, priceCents: 79900, compareAtCents: 159900, stock: 51,
+};
+
 /*
  * Destaque da vitrine. Sem o produto (a API ainda não respondeu), mostra já a
- * imagem, que é o maior elemento da tela (LCP), e reserva o espaço do texto.
+ * imagem, que é o maior elemento da tela (LCP), e o mesmo desenho do texto, invisível: a altura é a mesma, e o catálogo não desce quando ele chega.
  * O <img> é o mesmo nó do estado sem produto ao carregado (a troca não gera LCP novo); o esqueleto do index.html é outro nó, e src/lib/esperarDestaque.ts segura a montagem até ele contar como LCP.
  */
-export default function Headset({ produto }: { produto: Produto | null }) {
+export default function Headset({ produto: recebido }: { produto: Produto | null }) {
   const { adicionar, alternarDesejo, ehDesejo } = useCart();
   const avisar = useToast();
-  if (!produto) {
-    return (
-      <section className="destaque">
-        <div className="destaque__imagem">
-          <img src={DESTAQUE_IMAGEM} alt="" width={249} height={223} fetchPriority="high" />
-        </div>
-        <div className="destaque__detalhes destaque__detalhes--carregando">
-          <Carregando texto="Carregando o destaque…" />
-        </div>
-      </section>
-    );
-  }
+  const carregando = !recebido;
+  const produto = recebido ?? MOLDE;
   const desejo = ehDesejo(produto.id);
   const semEstoque = produto.stock <= 0;
 
@@ -43,26 +38,35 @@ export default function Headset({ produto }: { produto: Produto | null }) {
     avisar(q ? `${produto.name} no carrinho (${q}).` : "Produto sem estoque.", q ? "sucesso" : "erro");
   };
 
+  const texto = (
+    <>
+      <span className="selo-frete">Frete grátis</span>
+      <h1 id={carregando ? undefined : "destaque-titulo"} className="destaque__titulo">{produto.name} <small>{produto.color}</small></h1>
+      {produto.compareAtCents && <p className="preco-de"><span className="visually-hidden">De </span>{moedaQueQuebra(produto.compareAtCents)}</p>}
+      <p className="preco-por"><span className="visually-hidden">Por </span>{moedaQueQuebra(produto.priceCents)}</p>
+      <p className="destaque__oferta">Oferta válida enquanto durar o estoque!</p>
+      <button type="button" className="btn btn-game" onClick={comprar} disabled={semEstoque}>{semEstoque ? "Esgotado" : "Adicionar ao carrinho"}</button>
+      <p className="estoque"><span className={`estoque__bola ${semEstoque ? "estoque__bola--zero" : ""}`} aria-hidden="true" />{semEstoque ? "Sem estoque no momento." : `${produto.stock > 50 ? "50+" : produto.stock} unidades em estoque.`}</p>
+      <div className="destaque__acoes">
+        <Link className="btn btn-outline-primary" to={`/produto/${produto.slug}`}>Ver detalhes</Link>
+        <button type="button" className="btn btn-outline-primary" aria-pressed={desejo} onClick={() => avisar(alternarDesejo(retrato(produto)) ? "Adicionado à lista de desejos." : "Removido da lista de desejos.", "info")}>
+          {desejo ? "♥ Na lista de desejos" : "♡ Lista de desejos"}
+        </button>
+      </div>
+    </>
+  );
+
   return (
-    <section className="destaque" aria-labelledby="destaque-titulo">
+    <section className="destaque" aria-labelledby={carregando ? undefined : "destaque-titulo"}>
       <div className="destaque__imagem">
-        <img src={produto.imageUrl} alt={`${produto.name} na cor ${produto.color}`} width={249} height={223} fetchPriority="high" />
+        <img src={produto.imageUrl} alt={carregando ? "" : `${produto.name} na cor ${produto.color}`} width={249} height={223} fetchPriority="high" />
       </div>
-      <div className="destaque__detalhes">
-        <span className="selo-frete">Frete grátis</span>
-        <h1 id="destaque-titulo" className="destaque__titulo">{produto.name} <small>{produto.color}</small></h1>
-        {produto.compareAtCents && <p className="preco-de"><span className="visually-hidden">De </span>{moedaQueQuebra(produto.compareAtCents)}</p>}
-        <p className="preco-por"><span className="visually-hidden">Por </span>{moedaQueQuebra(produto.priceCents)}</p>
-        <p className="destaque__oferta">Oferta válida enquanto durar o estoque!</p>
-        <button type="button" className="btn btn-game" onClick={comprar} disabled={semEstoque}>{semEstoque ? "Esgotado" : "Adicionar ao carrinho"}</button>
-        <p className="estoque"><span className={`estoque__bola ${semEstoque ? "estoque__bola--zero" : ""}`} aria-hidden="true" />{semEstoque ? "Sem estoque no momento." : `${produto.stock > 50 ? "50+" : produto.stock} unidades em estoque.`}</p>
-        <div className="destaque__acoes">
-          <Link className="btn btn-outline-primary" to={`/produto/${produto.slug}`}>Ver detalhes</Link>
-          <button type="button" className="btn btn-outline-primary" aria-pressed={desejo} onClick={() => avisar(alternarDesejo(retrato(produto)) ? "Adicionado à lista de desejos." : "Removido da lista de desejos.", "info")}>
-            {desejo ? "♥ Na lista de desejos" : "♡ Lista de desejos"}
-          </button>
+      {carregando ? (
+        <div className="destaque__detalhes destaque__detalhes--molde">
+          <Carregando texto="Carregando o destaque…" />
+          <div className="destaque__molde" aria-hidden="true">{texto}</div>
         </div>
-      </div>
+      ) : <div className="destaque__detalhes">{texto}</div>}
     </section>
   );
 }

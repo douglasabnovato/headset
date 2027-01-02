@@ -119,6 +119,67 @@ test("na vitrine sem filtros, o esqueleto pinta a imagem do destaque antes do Re
   await expect(page.locator(".produto-card").first()).toBeVisible();
   expect(pedidos.length).toBeGreaterThanOrEqual(1);
 });
+/* O lugar do destaque já tem a altura final, também com a letra a 200%: o catálogo, embaixo, não desce quando o produto chega (#116) */
+for (const tamanho of [100, 200]) {
+  test(`com a letra a ${tamanho}%, o catálogo não sai do lugar quando o destaque chega (#116)`, async ({ page }) => {
+    let liberar: () => void = () => {};
+    let espera = Promise.resolve();
+    await page.route("**/api/products/headset-kitty-quartz-rosa-quartzo", async (rota) => {
+      await espera;
+      return rota.continue();
+    });
+    for (const largura of [320, 375, 768, 1280]) {
+      espera = new Promise((pronto) => (liberar = pronto));
+      await page.setViewportSize({ width: largura, height: 812 });
+      await page.goto("/");
+      await expect(page.locator(".produto-card").first()).toBeVisible();
+      await page.addStyleTag({ content: `html { font-size: ${tamanho}% }` });
+      await letraPronta(page);
+      const destaque = page.locator("#root .destaque");
+      const alturas = () => page.evaluate(() => ["#catalogo-titulo", "#root .destaque img"].map((alvo) => document.querySelector(alvo)!.getBoundingClientRect().top + window.scrollY));
+      /* O molde não aparece, não é lido e não recebe foco: só o "Carregando" */
+      await expect(destaque.getByText("Carregando o destaque…")).toBeVisible();
+      await expect(destaque.getByRole("button")).toHaveCount(0);
+      await expect(destaque.getByRole("heading")).toHaveCount(0);
+      await expect(destaque.getByText("Oferta válida")).toBeHidden();
+      const antes = await alturas();
+      liberar();
+      await expect(page.locator("#destaque-titulo")).toBeVisible();
+      await expect(destaque.getByText("Carregando o destaque…")).toHaveCount(0);
+      const depois = await alturas();
+      for (const i of [0, 1]) expect(Math.abs(depois[i] - antes[i]), `a ${largura} px, ${["o catálogo", "a foto"][i]} anda`).toBeLessThanOrEqual(8);
+    }
+  });
+}
+
+/* A Poppins chega depois do destaque e é mais larga que a letra do sistema: sem a reserva, a 375 px o texto ganhava linhas (#116) */
+test("o catálogo não sai do lugar quando a letra da loja chega (#116)", async ({ page }) => {
+  let liberar: () => void = () => {};
+  const espera = new Promise<void>((pronto) => (liberar = pronto));
+  await page.route("**/*.woff2", async (rota) => {
+    await espera;
+    return rota.continue();
+  });
+  await page.goto("/");
+  await expect(page.locator("#destaque-titulo")).toBeVisible();
+  const temLetra = await page.evaluate(() => Promise.any(["Segoe UI", "Arial", "Liberation Sans"].map((nome) => new FontFace("sonda", `local("${nome}")`).load())).then(() => true, () => false));
+  test.skip(!temLetra, "o sistema não tem nenhuma das letras da reserva");
+  const larguras = [320, 375, 768, 1280];
+  const medir = async () => {
+    const alturas: number[] = [];
+    for (const largura of larguras) {
+      await page.setViewportSize({ width: largura, height: 812 });
+      alturas.push(await page.evaluate(() => document.querySelector("#root .destaque")!.getBoundingClientRect().height));
+    }
+    return alturas;
+  };
+  const antes = await medir();
+  liberar();
+  await letraPronta(page);
+  const depois = await medir();
+  larguras.forEach((largura, i) => expect(Math.abs(depois[i] - antes[i]), `a ${largura} px, o destaque muda de altura`).toBeLessThanOrEqual(8));
+});
+
 /* A letra da loja (#103): vem do mesmo endereço, nos 4 pesos, e só depois do load, para não disputar a rede com a primeira tela */
 test("a Poppins vem da própria loja, nos 4 pesos e depois do load", async ({ page, baseURL }) => {
   const pedidos: string[] = [];
