@@ -83,4 +83,82 @@ test("com o serviço de CEP fora do ar, o foco vai à rua (#119)", async ({ page
   await expect(page.getByText("Serviço de CEP indisponível agora. Preencha o endereço manualmente.")).toBeVisible();
   await expect(campo(page, "rua")).toBeFocused();
 });
+/* Com a internet lenta, a resposta do primeiro CEP chegava depois e trocava o endereço do segundo */
+for (const [como, lento] of [["com o endereço", "responde"], ["com erro", "falha"]] as const) {
+  test(`o CEP trocado antes de a busca voltar vale, e a resposta atrasada, ${como}, é descartada`, async ({ page }) => {
+    await abrir(page);
+    let soltar: () => void = () => {};
+    const espera = new Promise<void>((pronto) => (soltar = pronto));
+    let voltou: () => void = () => {};
+    const atrasada = new Promise<void>((pronto) => (voltou = pronto));
+    await page.context().route(/viacep\.com\.br\/ws\/36010000/, async (rota) => {
+      await espera;
+      await (lento === "falha" ? rota.abort() : rota.fulfill({ json: { cep: "36010000", ...COMPLETO }, headers: { "access-control-allow-origin": "*" } }));
+      voltou();
+    });
+    await digitarCep(page, "36010000");
+    await expect(page.getByText("Buscando endereço…")).toBeVisible();
+
+    /* Apagar um número já cancela a busca: os campos voltam, para quem quiser digitar o endereço */
+    await page.keyboard.press("Backspace");
+    await expect(page.getByText("Buscando endereço…")).toHaveCount(0);
+    await expect(campo(page, "rua")).toBeEnabled();
+    await expect(campo(page, "cep")).toBeFocused();
+
+    await digitarCep(page, "86890000");
+    await aviso(page, "Cidade encontrada: Cambira/PR. Preencha a rua e o bairro.");
+    await expect(campo(page, "rua")).toBeFocused();
+    soltar();
+    await atrasada;
+    await page.waitForTimeout(500);
+    await aviso(page, "Cidade encontrada: Cambira/PR. Preencha a rua e o bairro.");
+    await expect(campo(page, "cidade")).toHaveValue("Cambira");
+    await expect(campo(page, "rua")).toHaveValue("");
+    await expect(campo(page, "rua")).toBeFocused();
+    await expect(page.getByText("Serviço de CEP indisponível")).toHaveCount(0);
+  });
+}
+
+test("a resposta atrasada não encerra a busca do CEP novo, que ainda leva o foco à rua", async ({ page }) => {
+  await abrir(page);
+  const soltar: Record<string, () => void> = {};
+  for (const [cep, endereco] of [["36010000", COMPLETO], ["86890000", SO_CIDADE]] as const) {
+    const espera = new Promise<void>((pronto) => (soltar[cep] = pronto));
+    await page.context().route(new RegExp(`viacep\\.com\\.br/ws/${cep}`), async (rota) => {
+      await espera;
+      await rota.fulfill({ json: { cep, ...endereco }, headers: { "access-control-allow-origin": "*" } });
+    });
+  }
+  const resposta = (cep: string) => page.waitForResponse((r) => r.url().includes(`/ws/${cep}`));
+  await digitarCep(page, "36010000");
+  await expect(campo(page, "rua")).toBeDisabled();
+  await digitarCep(page, "86890000");
+  await expect(campo(page, "rua")).toBeDisabled();
+  await Promise.all([resposta("36010000"), soltar["36010000"]()]);
+  await page.waitForTimeout(500);
+  await expect(campo(page, "rua")).toBeDisabled();
+  soltar["86890000"]();
+  await aviso(page, "Cidade encontrada: Cambira/PR. Preencha a rua e o bairro.");
+  await expect(campo(page, "rua")).toBeFocused();
+});
+
+test("apagar um número durante a busca e digitar o mesmo de volta busca de novo", async ({ page }) => {
+  await abrir(page);
+  let soltar: () => void = () => {};
+  const espera = new Promise<void>((pronto) => (soltar = pronto));
+  await page.context().route(/viacep\.com\.br\/ws\/36010000/, async (rota) => {
+    await espera;
+    await rota.fulfill({ json: { cep: "36010000", ...COMPLETO }, headers: { "access-control-allow-origin": "*" } });
+  });
+  await digitarCep(page, "36010000");
+  await expect(campo(page, "rua")).toBeDisabled();
+  await page.keyboard.press("Backspace");
+  await expect(campo(page, "rua")).toBeEnabled();
+  await page.keyboard.press("0");
+  await expect(campo(page, "rua")).toBeDisabled();
+  soltar();
+  await aviso(page, "Endereço encontrado: Juiz de Fora/MG.");
+  await expect(campo(page, "rua")).toHaveValue("Rua Halfeld");
+  await expect(campo(page, "numero")).toBeFocused();
+});
 /* fim de cep.spec.ts */

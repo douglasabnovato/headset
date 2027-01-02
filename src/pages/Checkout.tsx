@@ -47,6 +47,7 @@ export default function Checkout() {
   const [erroGeral, setErroGeral] = useState("");
   const [concluido, setConcluido] = useState<Pedido | null>(null);
   const ultimoCep = useRef("");
+  const busca = useRef(0); // a busca que vale: a resposta de uma anterior é descartada
   const depoisDoCep = useRef<keyof DadosCheckout | null>(null); // para onde vai o foco quando a busca acaba
   const doCep = useRef({ rua: "", bairro: "" }); // o que a última busca preencheu
   const form = useRef<HTMLFormElement>(null);
@@ -61,7 +62,14 @@ export default function Checkout() {
     const valor = mascara ? mascara(e.target.value) : e.target.value;
     setDados((d) => ({ ...d, [campo]: valor }));
     if (erros[campo]) setErros((x) => ({ ...x, [campo]: undefined }));
-    if (campo === "cep" && soDigitos(valor).length === 8) buscarCep(valor);
+    if (campo !== "cep") return;
+    /* O CEP mudou antes de a busca voltar: o endereço que ela trouxer já não é o deste campo */
+    if (buscandoCep && soDigitos(valor) !== ultimoCep.current) {
+      busca.current += 1;
+      ultimoCep.current = "";
+      setBuscandoCep(false);
+    }
+    if (soDigitos(valor).length === 8) buscarCep(valor);
   };
 
   /* Valida um campo ao sair dele (feedback imediato, sem esperar o envio). */
@@ -84,10 +92,12 @@ export default function Checkout() {
     const d = soDigitos(valor);
     if (d === ultimoCep.current) return;
     ultimoCep.current = d;
+    const vez = (busca.current += 1);
     setBuscandoCep(true);
     setAvisoCep("");
     try {
       const r = await cep(d);
+      if (vez !== busca.current) return;
       const achado = { rua: r.street?.trim() ?? "", bairro: r.neighborhood?.trim() ?? "" };
       const rua = achado.rua || (dados.rua === doCep.current.rua ? "" : dados.rua);
       const bairro = achado.bairro || (dados.bairro === doCep.current.bairro ? "" : dados.bairro);
@@ -98,6 +108,7 @@ export default function Checkout() {
       setAvisoCep(`${achado.rua ? "Endereço encontrado" : "Cidade encontrada"}: ${r.city}/${r.state}.${falta ? ` Preencha ${falta}.` : ""}`);
       depoisDoCep.current = !rua.trim() ? "rua" : !bairro.trim() ? "bairro" : "numero";
     } catch (e: unknown) {
+      if (vez !== busca.current) return;
       const falhas = ((e as { errors?: { message?: string }[] })?.errors ?? []).map((x) => x.message ?? "").join(" ").toLowerCase();
       const naoExiste = /encontrad|inexistente|not found/.test(falhas);
       setErros((x) => ({ ...x, cep: naoExiste ? "CEP não encontrado. Confira os números ou preencha o endereço." : undefined }));
@@ -107,7 +118,7 @@ export default function Checkout() {
       }
       depoisDoCep.current = "rua";
     } finally {
-      setBuscandoCep(false);
+      if (vez === busca.current) setBuscandoCep(false);
     }
   };
 
