@@ -6,7 +6,7 @@ import { CONEXOES, TIPOS, type Produto } from "../api/client";
 import { moedaQueQuebra } from "../lib/format";
 import { retrato, useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
-import { avisoDoDesejo, VARIOS } from "../lib/avisos";
+import { avisoDoDesejo, ACOES } from "../lib/avisos";
 
 /* Card de produto. */
 export default function ProductCard({ produto }: { produto: Produto }) {
@@ -33,7 +33,7 @@ export default function ProductCard({ produto }: { produto: Produto }) {
         <p className="small mb-3">
           {esgotado ? <span className="badge text-bg-secondary">Esgotado</span> : produto.stock < 5 ? <span className="badge text-bg-warning">{produto.stock === 1 ? "Última unidade" : `Últimas ${produto.stock} unidades`}</span> : produto.priceCents >= 29900 ? <span className="badge badge-frete">Frete grátis</span> : <span className="text-body-secondary">Em estoque</span>}
         </p>
-        <button type="button" className="btn btn-primary mt-auto produto-card__adicionar" disabled={esgotado} onClick={() => { const q = adicionar(retrato(produto)); avisar(q ? `${produto.name} no carrinho (${q}).` : "Sem estoque.", q ? "sucesso" : "erro", q ? { item: produto.id, varios: VARIOS.noCarrinho } : undefined); }} aria-label={esgotado ? `${produto.name} esgotado` : `Adicionar ${produto.name} ${produto.color} ao carrinho`}>
+        <button type="button" className="btn btn-primary mt-auto produto-card__adicionar" disabled={esgotado} onClick={() => { const q = adicionar(retrato(produto)); avisar(q ? `${produto.name} no carrinho (${q}).` : "Sem estoque.", q ? "sucesso" : "erro", q ? { item: produto.id, acao: ACOES.noCarrinho } : undefined); }} aria-label={esgotado ? `${produto.name} esgotado` : `Adicionar ${produto.name} ${produto.color} ao carrinho`}>
           {esgotado ? "Esgotado" : "Adicionar"}
         </button>
       </div>

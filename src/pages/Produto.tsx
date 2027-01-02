@@ -11,7 +11,7 @@ import { moedaQueQuebra } from "../lib/format";
 import { retrato, useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { Carregando, Quantidade, TentarDeNovo, Vazio } from "../components/ui";
-import { avisoDoDesejo, VARIOS } from "../lib/avisos";
+import { avisoDoDesejo, ACOES } from "../lib/avisos";
 
 /* Página do produto. */
 export default function Produto() {
@@ -73,7 +73,7 @@ export default function Produto() {
         {p.stock > 0 && (
           <div className="d-flex flex-wrap gap-2 align-items-center my-3">
             <Quantidade valor={Math.min(qtd, Math.max(1, disponivel))} max={Math.max(1, disponivel)} onChange={setQtd} rotulo={p.name} />
-            <button type="button" className="btn btn-game" disabled={disponivel <= 0} onClick={() => { const q = adicionar(retrato(p), qtd); avisar(`${p.name} no carrinho (${q}).`, "sucesso", { item: p.id, varios: VARIOS.noCarrinho }); setQtd(1); }}>
+            <button type="button" className="btn btn-game" disabled={disponivel <= 0} onClick={() => { const q = adicionar(retrato(p), qtd); avisar(`${p.name} no carrinho (${q}).`, "sucesso", { item: p.id, acao: ACOES.noCarrinho }); setQtd(1); }}>
               {disponivel <= 0 ? "Limite de estoque no carrinho" : "Adicionar ao carrinho"}
             </button>
           </div>

@@ -10,7 +10,7 @@ import { useToast } from "../context/ToastContext";
 import { useFocoAoEsvaziar, useFocoAoRemover } from "../hooks/useFocoAoRemover";
 import { moeda } from "../lib/format";
 import { Vazio } from "../components/ui";
-import { avisoDoDesejo, VARIOS } from "../lib/avisos";
+import { avisoDoDesejo, ACOES } from "../lib/avisos";
 
 /* Página da lista de desejos. */
 export default function Desejos() {
@@ -57,7 +57,7 @@ export default function Desejos() {
               <div className="small text-body-secondary">{p.color} · {moeda(p.priceCents)}</div>
             </div>
             <div className="d-flex flex-wrap gap-2 justify-content-end">
-              <button type="button" className="btn btn-primary btn-sm" data-acao="mover" onKeyDown={semRepetir} disabled={p.stock <= 0} onClick={(e) => { const q = adicionar(p); if (q) { marcar(e.currentTarget); alternarDesejo(p); } avisar(q ? `${p.name} movido para o carrinho.` : "Sem estoque no momento.", q ? "sucesso" : "erro", q ? { item: p.id, varios: VARIOS.movidos } : undefined); }}>
+              <button type="button" className="btn btn-primary btn-sm" data-acao="mover" onKeyDown={semRepetir} disabled={p.stock <= 0} onClick={(e) => { const q = adicionar(p); if (q) { marcar(e.currentTarget); alternarDesejo(p); } avisar(q ? `${p.name} movido para o carrinho.` : "Sem estoque no momento.", q ? "sucesso" : "erro", q ? { item: p.id, acao: ACOES.movidos } : undefined); }}>
                 {p.stock <= 0 ? "Esgotado" : "Mover para o carrinho"}
               </button>
               <button type="button" className="btn btn-outline-danger btn-sm" data-acao="remover" onKeyDown={semRepetir} onClick={(e) => { marcar(e.currentTarget); alternarDesejo(p); avisar(...avisoDoDesejo(false, p.id)); }} aria-label={`Remover ${p.name} da lista de desejos`}>Remover</button>

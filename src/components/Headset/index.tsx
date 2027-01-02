@@ -9,7 +9,7 @@ import { moedaQueQuebra } from "../../lib/format";
 import { retrato, useCart } from "../../context/CartContext";
 import { useToast } from "../../context/ToastContext";
 import { Carregando } from "../ui";
-import { avisoDoDesejo, VARIOS } from "../../lib/avisos";
+import { avisoDoDesejo, ACOES } from "../../lib/avisos";
 
 /* Produto do destaque e a imagem dele: o index.html já pede a imagem, antes do JavaScript (#15). */
 export const DESTAQUE_SLUG = "headset-kitty-quartz-rosa-quartzo";
@@ -36,7 +36,7 @@ export default function Headset({ produto: recebido }: { produto: Produto | null
   /* Adiciona ao carrinho e confirma. */
   const comprar = () => {
     const q = adicionar(retrato(produto));
-    avisar(q ? `${produto.name} no carrinho (${q}).` : "Produto sem estoque.", q ? "sucesso" : "erro", q ? { item: produto.id, varios: VARIOS.noCarrinho } : undefined);
+    avisar(q ? `${produto.name} no carrinho (${q}).` : "Produto sem estoque.", q ? "sucesso" : "erro", q ? { item: produto.id, acao: ACOES.noCarrinho } : undefined);
   };
 
   const texto = (
