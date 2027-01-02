@@ -2,7 +2,7 @@
  * Home · Vitrine: destaque + catálogo com busca, filtros, ordenação e
  * paginação guardados na URL (links compartilháveis).
  */
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CONEXOES, TIPOS, type Pagina, type Produto } from "../api/client";
 import { useApi } from "../hooks/useApi";
@@ -20,6 +20,7 @@ export default function Home() {
   const { dados, carregando } = busca;
   const { falha, titulo, ...tentativa } = useNovaTentativa(busca, caminho);
   const destaque = useApi<{ product: Produto }>(`/products/${DESTAQUE_SLUG}`);
+  const levar = useRef<ScrollBehavior | null>(null);
   const filtrando = ["q", "type", "connection", "sort", "page"].some((k) => params.has(k));
 
   useEffect(() => {
@@ -32,9 +33,24 @@ export default function Home() {
     if (valor) p.set(chave, valor);
     else p.delete(chave);
     if (chave !== "page") p.delete("page");
+    levar.current = chave === "page" ? "smooth" : null;
     setParams(p);
-    if (chave === "page") titulo.current?.scrollIntoView({ behavior: "smooth" });
   };
+  const limpar = () => {
+    levar.current = "instant";
+    setParams({});
+  };
+
+  /* O botão da página fica lá embaixo, e o de limpar some: o foco vai ao título, e o próximo Tab segue dali. Só depois que a tela muda,
+     porque o destaque aparece ou some acima dele. Ao limpar, o destaque volta e empurraria o título para fora da tela: a página acompanha sem
+     animação, antes da pintura, e o título não sai do lugar (#106) */
+  useLayoutEffect(() => {
+    const behavior = levar.current;
+    levar.current = null;
+    if (!behavior) return;
+    titulo.current?.focus({ preventScroll: true });
+    titulo.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : behavior });
+  }, [query, titulo]);
 
   return (
     <>
@@ -68,14 +84,14 @@ export default function Home() {
                 <option value="novidades">Novidades</option>
               </select>
             </div>
-            {filtrando && <button type="button" className="btn btn-link btn-sm align-self-end" onClick={() => setParams({})}>Limpar filtros</button>}
+            {filtrando && <button type="button" className="btn btn-link btn-sm align-self-end" onClick={limpar}>Limpar filtros</button>}
           </form>
         </div>
 
         <p className="visually-hidden" role="status">{dados && !falha ? `${dados.total} ${dados.total === 1 ? "produto encontrado" : "produtos encontrados"}` : ""}</p>
         {carregando && !dados && !falha && <Carregando texto="Carregando headphones…" />}
         {falha && <Vazio titulo="Não foi possível carregar o catálogo" texto={falha.message} acao={<TentarDeNovo {...tentativa} />} />}
-        {dados && !falha && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto="Tente outra palavra ou remova algum filtro." acao={<button className="btn btn-primary" onClick={() => setParams({})}>Limpar filtros</button>} />}
+        {dados && !falha && dados.items.length === 0 && <Vazio titulo="Nenhum headphone encontrado" texto="Tente outra palavra ou remova algum filtro." acao={<button className="btn btn-primary" onClick={limpar}>Limpar filtros</button>} />}
         {dados && !falha && dados.items.length > 0 && (
           <div className="vitrine-lista">
             <p className="text-body-secondary small">{dados.total} {dados.total === 1 ? "produto" : "produtos"}</p>

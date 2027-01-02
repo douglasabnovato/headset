@@ -1,7 +1,8 @@
 /*
- * foco.spec.ts · O foco do teclado não se perde quando o botão usado sai da tela (#105).
+ * foco.spec.ts · O foco do teclado não se perde quando o botão usado sai da tela ou fica longe do que mudou (#105, #106).
  */
 import { expect, test, type Page } from "@playwright/test";
+import { letraPronta } from "./letra";
 import { comoCliente } from "./sessao";
 
 test.beforeEach(async ({ context }) => {
@@ -79,5 +80,108 @@ test("Esvaziar carrinho leva o foco ao título da tela vazia, e abrir o carrinho
   await page.getByRole("button", { name: "Esvaziar carrinho" }).focus();
   await page.keyboard.press("Enter");
   await expect(titulo).toBeFocused();
+});
+
+const tituloDoCatalogo = (page: Page) => page.locator("#catalogo-titulo");
+
+for (const movimento of ["reduce", "no-preference"] as const) {
+  test(`no catálogo, mudar de página leva o foco ao título, ${movimento === "reduce" ? "sem" : "com"} animação (#106)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: movimento });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    const pagina = (n: number) => page.getByRole("navigation", { name: "Páginas do catálogo" }).getByRole("button", { name: String(n), exact: true });
+    await expect(pagina(2)).toBeVisible();
+    await letraPronta(page);
+    /* Desce sem animação e espera o navegador avisar a rolagem: o que se mede é só a subida */
+    await pagina(2).evaluate((b) => new Promise<void>((pronto) => {
+      window.addEventListener("scroll", () => requestAnimationFrame(() => requestAnimationFrame(() => pronto())), { once: true });
+      b.scrollIntoView({ block: "center", behavior: "instant" });
+      b.focus({ preventScroll: true });
+    }));
+    const partida = await page.evaluate(() => {
+      const paradas: number[] = [];
+      (window as unknown as { paradas: number[] }).paradas = paradas;
+      window.addEventListener("scroll", () => paradas.push(Math.round(window.scrollY)));
+      return window.scrollY;
+    });
+    await page.keyboard.press("Enter");
+    await expect(pagina(2)).toHaveAttribute("aria-current", "page");
+    await expect(tituloDoCatalogo(page)).toBeFocused();
+    /* O título fica à vista, abaixo do cabeçalho preso */
+    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector("#catalogo-titulo")!.getBoundingClientRect().top - document.querySelector("#root > header.topo")!.getBoundingClientRect().bottom))).toBeGreaterThanOrEqual(0);
+    await expect(tituloDoCatalogo(page)).toBeInViewport();
+    await page.waitForTimeout(700);
+    const chegada = await page.evaluate(() => window.scrollY);
+    expect(chegada).toBeLessThan(partida);
+    const noCaminho = await page.evaluate(([de, ate]) => (window as unknown as { paradas: number[] }).paradas.filter((y) => y < de - 20 && y > ate + 20), [partida, chegada]);
+    if (movimento === "reduce") expect(noCaminho, "a subida não é animada").toEqual([]);
+    else expect(noCaminho.length, "a subida é animada").toBeGreaterThan(3);
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Tipo")).toBeFocused();
+  });
+}
+
+for (const demora of [0, 800]) {
+  test(`no catálogo, Limpar filtros leva o foco ao título, que ${demora ? "continua à vista com o destaque chegando depois" : "não sai do lugar"} (#106)`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.route("**/api/products/headset-kitty-quartz-rosa-quartzo", async (rota) => {
+      await new Promise((pronto) => setTimeout(pronto, demora));
+      return rota.continue();
+    });
+    const altura = () => tituloDoCatalogo(page).evaluate((h) => Math.round(h.getBoundingClientRect().top));
+    for (const caminho of ["/?type=gamer", "/?q=nao-existe"]) {
+      const resposta = page.waitForResponse("**/api/products/headset-kitty-quartz-rosa-quartzo");
+      await page.goto(caminho);
+      const botoes = page.getByRole("button", { name: "Limpar filtros" });
+      await expect(botoes).toHaveCount(caminho.includes("q=") ? 2 : 1);
+      await letraPronta(page);
+      const antes = await altura();
+      /* O lugar do título em cada quadro: medir só no fim não acusaria uma rolagem animada */
+      await tituloDoCatalogo(page).evaluate((h) => {
+        const w = window as unknown as { lugares: number[] };
+        w.lugares = [];
+        const anotar = () => {
+          w.lugares.push(h.getBoundingClientRect().top);
+          requestAnimationFrame(anotar);
+        };
+        anotar();
+      });
+      await botoes.last().focus();
+      await page.keyboard.press("Enter");
+      await expect(botoes).toHaveCount(0);
+      await expect(page.locator(".produto-card").first()).toBeVisible();
+      /* A resposta chega na hora; com o processador ocupado, a página é que leva segundos para desenhar o destaque (medido: até 3,6 s) */
+      await resposta;
+      await expect(page.locator("#destaque-titulo")).toBeAttached({ timeout: 20_000 });
+      await expect(tituloDoCatalogo(page)).toBeFocused();
+      await page.waitForTimeout(500);
+      /* O lugar guardado para o destaque é menor que ele: chegando depois, ele ainda empurra o título um pouco */
+      const lugares = await page.evaluate(() => (window as unknown as { lugares: number[] }).lugares);
+      expect(lugares.length).toBeGreaterThan(5);
+      expect(Math.max(...lugares.map((y) => Math.abs(y - antes))), `${caminho}: o título anda na tela`).toBeLessThanOrEqual(demora ? 200 : 30);
+      await expect(page).toHaveURL(/\/$/);
+    }
+  });
+}
+
+test("no catálogo, trocar o tipo, a conexão ou a ordem não tira o foco do campo, nem voltar no navegador o leva ao título (#106)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".produto-card").first()).toBeVisible();
+  for (const [campo, chave] of [["Tipo", "type"], ["Conexão", "connection"], ["Ordenar", "sort"]]) {
+    await page.getByLabel(campo).focus();
+    await page.getByLabel(campo).selectOption({ index: 1 });
+    await expect(page).toHaveURL(new RegExp(`${chave}=`));
+    await expect(page.getByLabel(campo)).toBeFocused();
+  }
+  await page.goBack();
+  await expect(page).not.toHaveURL(/sort=/);
+  await expect(tituloDoCatalogo(page)).not.toBeFocused();
+  /* Também depois de limpar: a ida ao título vale uma vez só */
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(tituloDoCatalogo(page)).toBeFocused();
+  await page.getByLabel("Tipo").focus();
+  await page.goBack();
+  await expect(page).toHaveURL(/type=/);
+  await expect(page.getByLabel("Tipo")).toBeFocused();
 });
 /* fim de foco.spec.ts */
