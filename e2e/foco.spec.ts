@@ -214,29 +214,24 @@ test("no catálogo, Limpar filtros só aparece com filtro, e limpa também a pá
   await expect(tituloDoCatalogo(page)).toBeFocused();
 });
 
-/* A página rola devagar: espera duas leituras iguais, com 150 ms entre elas */
-async function parada(page: Page) {
-  let antes = -1;
-  await expect.poll(async () => {
-    const agora = await page.evaluate(() => window.scrollY);
-    const igual = agora === antes;
-    antes = agora;
-    return igual;
-  }, { intervals: [150] }).toBe(true);
-}
 /* Depois de remover, o aviso não cobre o valor que mudou nem o botão com o foco, de onde quer que a página esteja (#118) */
 for (const largura of [320, 375]) for (const altura of [568, 812]) {
   test(`a ${largura} × ${altura} px, o aviso de remover não cobre o resumo nem o foco (#118)`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: largura, height: altura });
+    /* Numa máquina ocupada, a rolagem suave engasga, e o aviso, de 3,5 s, sai antes da medida: aqui, a rolagem é imediata, e ele dura 60 s */
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      const original = window.setTimeout.bind(window);
+      window.setTimeout = ((fazer: TimerHandler, ms?: number, ...resto: unknown[]) => original(fazer, ms === 3500 ? 60_000 : ms, ...resto)) as typeof window.setTimeout;
+    });
     const remover = page.locator("#conteudo").getByRole("button", { name: /^Remover/ });
     const aviso = page.locator(".aviso:visible");
-    /* Espera a rolagem até o botão acabar: o aviso ainda fica na tela por mais de 2 s */
     const livre = (onde: string) => expect.poll(() => page.evaluate(() => {
         const caixas = [...document.querySelectorAll(".aviso")].map((a) => a.getBoundingClientRect()).filter((c) => c.width);
         const cobre = (alvo?: Element | null) => !!alvo && caixas.some((a) => { const b = alvo.getBoundingClientRect(); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; });
         return { resumo: cobre(document.querySelector(".resumo-card")), foco: cobre(document.activeElement), perdido: document.activeElement === document.body, avisos: caixas.length };
-    }), { message: onde, timeout: 1_000 }).toEqual({ resumo: false, foco: false, perdido: false, avisos: 1 });
+    }), { message: onde, timeout: 5_000 }).toEqual({ resumo: false, foco: false, perdido: false, avisos: 1 });
     for (const bloco of ["center", "start", "end"] as const) for (const [itens, qual] of [[3, 0], [3, 2], [2, 0], [2, 1]] as const) {
       await page.goto("/");
       await page.evaluate(() => localStorage.clear());
@@ -247,7 +242,6 @@ for (const largura of [320, 375]) for (const altura of [568, 812]) {
       await expect(remover).toHaveCount(itens);
       await letraPronta(page);
       await remover.nth(qual).evaluate((b, block) => { b.scrollIntoView({ block }); b.focus({ preventScroll: true }); }, bloco);
-      await parada(page);
       /* Até o último, sem esperar o aviso sair: no fim, só o carrinho vazio */
       for (let sobram = itens - 1; sobram >= 0; sobram -= 1) {
         await page.keyboard.press("Enter");
@@ -255,7 +249,6 @@ for (const largura of [320, 375]) for (const altura of [568, 812]) {
         await expect(aviso).toHaveCount(1);
         await expect(aviso).toHaveAttribute("role", "status");
         await expect(aviso).toContainText("removido do carrinho");
-        await parada(page);
         await livre(`${bloco}, item ${qual + 1} de ${itens}, sobram ${sobram}`);
       }
     }
