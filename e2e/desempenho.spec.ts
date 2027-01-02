@@ -155,26 +155,31 @@ for (const tamanho of [100, 200]) {
 /* A Poppins chega depois do destaque e tem outra largura: a cada troca, uma palavra podia mudar de linha e levar o catálogo junto (#116).
    A letra aumenta pela configuração do navegador, como faz quem precisa dela. Cada aparelho tem outras letras instaladas, e a tela quebra em
    outro ponto (#122, #129): sem a Segoe UI, o Windows fica como o Linux da CI; 8% mais estreita, dá os saltos que só a CI mostrava; sem
-   nenhuma conhecida, fica como deve ser no Android */
+   nenhuma conhecida, fica como deve ser no Android. Essas quatro ainda dependem do que a máquina tem; a letra fixa, não: é a própria Poppins,
+   encolhida, e mede igual no Windows e no Linux */
+const FIXA = "/letra-do-teste";
+type Aparelho = { some: RegExp | null; largura: number; fixa?: number };
 const APARELHOS = {
   "com as letras desta máquina": { some: null, largura: 1 },
   "sem a Segoe UI e com a reserva 8% mais estreita": { some: /local\("?Segoe UI[^)]*\)/g, largura: 0.92 },
   "sem a Segoe UI e com a reserva 4% mais larga": { some: /local\("?Segoe UI[^)]*\)/g, largura: 1.04 },
   "sem nenhuma letra conhecida": { some: /local\([^)]*\)/g, largura: 1 },
-};
+  "com uma letra fixa, 15% mais estreita que a Poppins": { some: /local\([^)]*\)/g, largura: 1, fixa: 85 },
+} satisfies Record<string, Aparelho>;
 
 /* Aumenta a letra, muda a reserva no CSS servido e segura a Poppins até o teste mandar */
 async function prepararLetra(page: Page, tamanho: number, aparelho: keyof typeof APARELHOS) {
-  const { some, largura } = APARELHOS[aparelho];
+  const { some, largura, fixa }: Aparelho = APARELHOS[aparelho];
   const navegador = await page.context().newCDPSession(page);
   await navegador.send("Page.setFontSizes", { fontSizes: { standard: (16 * tamanho) / 100, fixed: Math.round((13 * tamanho) / 100) } });
   let trocadas = 0;
   await page.route("**/*.css", async (rota) => {
     const resposta = await rota.fetch();
-    let css = (await resposta.text()).replace(/size-adjust:\s*([\d.]+)%/g, (_, n) => `size-adjust:${Number(n) * largura}%`);
-    if (some) css = css.replace(some, () => ((trocadas += 1), 'local("Letra que não existe")'));
+    let css = (await resposta.text()).replace(/size-adjust:\s*([\d.]+)%/g, (_, n) => `size-adjust:${fixa ?? Number(n) * largura}%`);
+    if (some) css = css.replace(some, () => ((trocadas += 1), fixa ? `url(${FIXA})` : 'local("Letra que não existe")'));
     return rota.fulfill({ response: resposta, body: css });
   });
+  await page.route(`**${FIXA}`, (rota) => rota.fulfill({ path: "node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2", contentType: "font/woff2" }));
   let liberar: () => void = () => {};
   let espera = Promise.resolve();
   await page.route("**/*.woff2", async (rota) => {
@@ -190,6 +195,8 @@ async function prepararLetra(page: Page, tamanho: number, aparelho: keyof typeof
       await page.setViewportSize({ width: janela, height: 812 });
       await page.goto("/");
       await expect(page.locator("#destaque-titulo")).toBeVisible();
+      /* A letra fixa vem pela rede: espera por ela antes de medir */
+      if (fixa) await page.waitForFunction(() => ["400", "700"].every((peso) => document.fonts.check(`${peso} 16px "Reserva Segoe"`)));
       const antes = await lugar();
       liberar();
       await letraPronta(page);
@@ -212,7 +219,7 @@ for (const aparelho of Object.keys(APARELHOS) as (keyof typeof APARELHOS)[])
     });
 
 test("quando nenhum ajuste serve, o destaque fica com a letra do aparelho até a pessoa trocar de página (#122)", async ({ page }) => {
-  const letra = await prepararLetra(page, 100, "sem nenhuma letra conhecida");
+  const letra = await prepararLetra(page, 100, "com uma letra fixa, 15% mais estreita que a Poppins");
   const usada = (alvo: string) => page.locator(alvo).evaluate((e) => getComputedStyle(e).fontFamily.split(",")[0].replace(/"/g, ""));
   expect(await letra.salto(375)).toBeLessThanOrEqual(1);
   expect([await usada("#destaque-titulo"), await usada("#catalogo-titulo"), await usada(".topo")]).toEqual(["Reserva Segoe", "Poppins", "Poppins"]);
